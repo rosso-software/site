@@ -1,0 +1,244 @@
+# Briefing — site da Rosso Software
+
+> Versão limpa e atualizada do briefing original (o original fica fora do git). Stack revisada em 2026-10-20: **React + Vite + TypeScript** no lugar de Astro (ver ADR-001). As decisões técnicas estão em `docs/decisions.md`, e as regras de trabalho, em `CLAUDE.md`.
+
+## 1. Contexto e objetivos
+
+Site institucional da **Rosso Software**, empresa de desenvolvimento web, no domínio `rossosoftware.com`. Objetivos, nesta ordem:
+
+1. **Mostrar o portfólio** e provar a entrega de sites bonitos e com animações de qualidade. O próprio site é a principal peça do portfólio, já que um dos produtos vendidos são landing pages com animação de scroll.
+2. **Mostrar os serviços e os preços** de forma transparente, em cards.
+3. **Converter o visitante em contato** pelo WhatsApp (canal principal) ou por um formulário que envia e-mail automaticamente.
+
+O código também é portfólio (o titular busca vagas como dev fullstack): precisa ser limpo, organizado, tipado e bem documentado.
+
+**Referência de estilo:** https://lecdt.com, pela estrutura em seções numeradas ("01 · Cases"), pelo tom direto e pelo visual escuro e sofisticado. **Não copiar** textos, layout nem elementos visuais. É referência de nível de qualidade e de organização.
+
+## 2. Stack
+
+| Camada | Escolha |
+|---|---|
+| Build / UI | **Vite + React** (estável mais recente) + **TypeScript strict** |
+| Estilo | **Tailwind CSS v4** (plugin oficial do Vite, tokens em `@theme`) |
+| Componentes | shadcn / Radix e 21st.dev quando fizer sentido; licença conferida e registrada no README |
+| Animação | **GSAP + ScrollTrigger** via **@gsap/react** (`useGSAP`, com cleanup) + **Lenis** |
+| Fontes | **Outfit** (títulos e logo) e **Inter** (texto), self-hosted via `@fontsource`, com preload |
+| Formulário | **Zod** (cliente e servidor) + Worker `POST /api/contact` + **Resend** + **Cloudflare Turnstile** + honeypot |
+| Deploy | **Cloudflare Workers** com static assets, Worker e app no mesmo projeto via **@cloudflare/vite-plugin** |
+| Pré-render | `vite-prerender-plugin` no build (sujeito ao spike do Sprint 1, ADR-004) |
+
+Versões exatas e justificativas: `CLAUDE.md` (tabela de stack) e `docs/decisions.md`.
+
+## 3. Identidade visual
+
+**Cores (tokens no `@theme`):**
+
+| Token | Valor | Uso |
+|---|---|---|
+| `bg` | `#000000` | fundo |
+| `surface` | `#0A0A0A` | cards, header com blur |
+| `surface-2` | `#111111` | cards elevados, inputs |
+| `border` | `#1F1F1F` | bordas |
+| `fg` | `#FFFFFF` | texto principal |
+| `muted` | `#A3A3A3` | texto secundário (8,3:1 sobre preto) |
+| `brand` | `#9B111E` | símbolo, bordas de destaque, botões (texto branco por cima), elementos grandes |
+| `brand-light` | `#E05561` | **só texto pequeno** em carmim (números de seção, links, etiquetas) e anel de foco |
+
+- Carmim é **acento**, nunca fundo inteiro. A marca é preto + carmim.
+- Tom: minimalista, muito espaço negativo, sem gradientes chamativos, sem 3D, sem sombras pesadas.
+
+**Logo:** símbolo **vazado (contorno)** + "rosso software" em **Outfit Regular**, minúsculo, mesmo peso nas duas palavras. O símbolo é um componente inline (`RossoSymbol`) com `stroke="currentColor"`, para controlar a cor por CSS.
+
+**Arquivos do símbolo** (movidos para `src/assets/brand/` no Sprint 1):
+- `rosso-symbol-outline.svg`: contorno, `stroke` 12, dois `<path>` (`rs-r`, `rs-s`), cada um com dois subpaths. Base do componente e da animação de desenho.
+- `rosso-symbol-solid.svg`: preenchido, para o favicon e tamanhos muito pequenos.
+- `rosso-symbol-outline-carmine.svg`: contorno já em carmim (uso avulso).
+
+**Tipografia:** títulos grandes em Outfit com tracking levemente negativo; texto corrido em Inter.
+
+## 4. Estrutura do site
+
+Página única (`/`) + página de privacidade (`/privacidade`). Seções com âncoras em pt-BR: `#servicos`, `#portfolio`, `#como-funciona`, `#precos`, `#stack`, `#faq`, `#contato`.
+
+### Header (fixo)
+- Logo à esquerda.
+- Links: Serviços · Portfólio · Preços · Contato, com scroll suave (Lenis) até a seção, descontando a altura do header.
+- Botão **"Começar projeto"**, que abre o WhatsApp.
+- Mobile: menu hambúrguer animado (Radix Dialog: foco preso, Esc fecha, foco volta ao botão).
+- Ao rolar, o header ganha fundo `surface` translúcido com leve `backdrop-blur`.
+
+### 00 · Hero
+- **Título (escolhido):** "Do primeiro clique ao pedido fechado: sites e sistemas feitos para vender."
+- **Subtítulo:** "Landing pages com animação, sistemas sob medida e suporte contínuo, do briefing à manutenção."
+- **CTAs:** "Chamar no WhatsApp" (principal, carmim) e "Ver portfólio" (secundário, outline, âncora `#portfolio`).
+- **Animação:** o símbolo vazado é **desenhado** ao carregar (`getTotalLength()` + `stroke-dasharray`/`stroke-dashoffset` com GSAP) e depois reage ao scroll com um parallax leve.
+- Indicador "Role para explorar" no rodapé do hero.
+
+### 01 · Serviços
+Três cards, com entrada em cascata (stagger):
+1. **Landing pages animadas:** páginas de alta conversão com animações de scroll.
+2. **Sistemas web:** financeiro, agendamento, e-commerce e sistemas sob medida.
+3. **Automações:** WhatsApp, integrações e fluxos com n8n.
+
+### 02 · Portfólio
+Dados em `src/data/projects.ts` (tipado, para adicionar projetos sem mexer em componente).
+
+| Projeto | Categoria | Real/conceito | Link |
+|---|---|---|---|
+| **M&P Kicks** | E-commerce de tênis | real | ainda sem URL pública (`url` opcional, sem "Ver projeto") |
+| **FinControl** | Sistema de controle financeiro: React, Node.js/Express, PostgreSQL, Prisma | real | `https://app.renzodev.com.br` |
+| **Academia** | Landing page demonstrativa | **conceito** | — |
+| **Doceria** | Landing page demonstrativa | **conceito** | — |
+
+Regras:
+- Os conceitos mostram a etiqueta **"Projeto conceito"**. Nunca apresentar conceito como cliente real.
+- Card: imagem/mockup, nome, categoria, stack em tags e "Ver projeto" **só quando houver `url`**.
+- Imagens: placeholders na proporção final (16:10) até chegarem os prints reais.
+- **Animação:** rolagem horizontal fixada (pin + scrub) no desktop; lista vertical simples no mobile.
+
+### 03 · Como funciona
+Linha do tempo com quatro etapas: 1. Conversa e briefing · 2. Design e aprovação · 3. Desenvolvimento · 4. Entrega e manutenção. A linha é "desenhada" conforme o scroll (scrub, via `scaleY`).
+
+### 04 · Preços
+- Selo no topo: **"Preços de lançamento: válidos para os primeiros clientes."**
+- Dados em `src/data/pricing.ts` (os valores vão ser reajustados com o tempo).
+
+| Card | Valor | Mensalidade | Inclui (texto a refinar no Sprint 2) |
+|---|---|---|---|
+| **Landing Page** | a partir de **R$ 600** | + a partir de R$ 59/mês | página única com animações, responsiva, botão de WhatsApp, SEO básico, hospedagem e domínio configurados, ajustes mensais |
+| **Sistema Padrão** (agendamento / financeiro) | **R$ 300** de implantação | + a partir de R$ 149/mês | sistema pronto adaptado à marca, painel administrativo, hospedagem, backups e suporte |
+| **Sistema Sob Medida** (e-commerce e afins) | a partir de **R$ 3.000** | manutenção opcional | projeto personalizado, painel de gestão, integração de pagamento, deploy |
+| **Automação** | a partir de **R$ 400** por fluxo | + R$ 99/mês | automação de WhatsApp, integrações entre sistemas, n8n, monitoramento |
+
+- **Landing Page** em destaque: borda carmim + etiqueta "Mais procurado".
+- Botão **"Quero esse"** em cada card: abre o WhatsApp com a mensagem "Olá! Vim pelo site e tenho interesse no plano {nome do plano}."
+
+### 05 · Stack
+Faixa em marquee infinito com ícones monocromáticos (cinza → carmim no hover): React, Node.js, TypeScript, PostgreSQL, Prisma, Astro, Tailwind, GSAP, n8n, Cloudflare, DigitalOcean. Ícones de `simple-icons` (CC0). Se faltar algum, usar o SVG do press kit oficial e registrar a fonte no README.
+
+### 06 · Perguntas frequentes
+Accordion acessível (shadcn/Radix). Perguntas (respostas propostas no Sprint 2 para revisão):
+- O domínio e a hospedagem estão inclusos?
+- O que a mensalidade cobre?
+- Em quanto tempo o site fica pronto?
+- Posso pedir alterações depois?
+- O site funciona bem no celular?
+- Como funciona o pagamento? (Pix, boleto ou cartão, pelo Asaas)
+
+### 07 · Contato
+- **Título (escolhido):** "Tem um projeto em mente? Bora conversar."
+- Dois caminhos lado a lado:
+  1. **WhatsApp:** botão grande e destacado (canal principal).
+  2. **Formulário:**
+     - Campos: nome, e-mail, WhatsApp (opcional), tipo de projeto (select: Landing page / Sistema / Automação / Outro), mensagem.
+     - Validação com **Zod** no cliente e no servidor (mesmo schema).
+     - `POST /api/contact` (Worker) → Resend:
+       - from: `Site Rosso <site@rossosoftware.com>`
+       - to: `contato@rossosoftware.com`
+       - reply_to: e-mail do visitante
+       - assunto e corpo organizados, com todos os campos.
+     - Anti-spam: Turnstile (validado no servidor) + honeypot.
+     - Feedback: carregando, sucesso e erro. No erro, oferecer o WhatsApp como alternativa.
+- Abaixo do formulário: `contato@rossosoftware.com`.
+
+### Footer
+- Logo, frase curta, e-mail e links para Instagram, LinkedIn e GitHub (URLs em `src/data/site.ts`; redes sem URL não aparecem).
+- Link para **Política de Privacidade** (`/privacidade`).
+- © 2026 Rosso Software.
+- **Sem CNPJ.**
+
+### Página `/privacidade`
+Política simples, adequada à LGPD: quais dados o formulário coleta, finalidade (responder o contato), não compartilhamento (exceto os operadores técnicos necessários, como o provedor de e-mail) e como pedir a exclusão (`contato@rossosoftware.com`). Texto proposto no Sprint 4 para revisão.
+
+## 5. Animações: regras gerais
+
+- **Inicialização centralizada:** `src/lib/animation/gsap.ts` registra `ScrollTrigger` e `useGSAP`; `SmoothScrollProvider` cria o Lenis e o sincroniza com o ScrollTrigger (`lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add(t => lenis.raf(t * 1000))`, `gsap.ticker.lagSmoothing(0)`).
+- **Por seção:** `useGSAP(() => { const mm = gsap.matchMedia(); … }, { scope: ref })`. O contexto reverte tudo no unmount.
+- **Acessibilidade:** com `prefers-reduced-motion: reduce`, sem Lenis e sem animações de scroll; tudo visível direto.
+- **Sem flash no pré-render:** um script inline no `<head>` adiciona `.js-motion` ao `<html>` só quando há JS e o movimento é permitido. O CSS esconde o estado inicial (ex.: traço do símbolo) apenas sob essa classe.
+- **Performance:** só `transform` e `opacity` (exceção: `stroke-dashoffset` do hero, ADR-009). Marquee em CSS puro.
+- **Elegância:** reveals sutis (fade + leve translate), entre 0,6 e 1s. Movimento a serviço do conteúdo.
+- **Mobile:** `gsap.matchMedia` simplifica as animações em telas pequenas (sem pin no portfólio).
+
+## 6. Arquitetura
+
+- **Entries do Vite:** `index.html` (home) e `privacidade.html` (ADR-005). Meta tags, OG, Twitter Card e JSON-LD estáticos em cada HTML.
+- **Pré-render** no build + `hydrateRoot` no cliente (ADR-004).
+- **Code splitting:** `ContactForm` (Zod + Turnstile) via `React.lazy`, carregado quando a seção de contato se aproxima. O pré-render entrega um esqueleto com a mesma altura (sem CLS). O script do Turnstile só é injetado quando o form monta.
+- **Worker** (`worker/index.ts`): roteia `POST /api/contact`; o resto é servido pelos static assets. `run_worker_first: ["/api/*"]`, `not_found_handling: "404-page"` (ADR-003).
+- **Tipagem:** TS project references (`tsconfig.app.json`, `tsconfig.worker.json`, `tsconfig.node.json`); tipos do `Env` via `wrangler types`; schema Zod compartilhado em `src/lib/contact/schema.ts`.
+
+Árvore de pastas planejada:
+
+```
+├─ CLAUDE.md  README.md
+├─ docs/ brief.md  decisions.md  sprints/sprint-1..5.md
+├─ index.html  privacidade.html
+├─ vite.config.ts  wrangler.jsonc  worker-configuration.d.ts
+├─ tsconfig.json  tsconfig.app.json  tsconfig.worker.json  tsconfig.node.json
+├─ eslint.config.js  .prettierrc  .prettierignore  components.json  vitest.config.ts
+├─ .env.example  .gitignore  .nvmrc
+├─ public/ favicon.svg  favicon-32.png  apple-touch-icon.png  icon-512.png  og-image.png
+│          site.webmanifest  robots.txt  sitemap.xml  404.html
+├─ worker/ index.ts  contact.ts  turnstile.ts  email.ts
+├─ src/
+│  ├─ main.tsx  prerender.tsx  App.tsx
+│  ├─ privacy/ main.tsx  PrivacyPage.tsx
+│  ├─ components/
+│  │  ├─ layout/ Header  MobileMenu  Footer  SkipLink
+│  │  ├─ brand/ RossoSymbol  Logo
+│  │  ├─ ui/ Button  Badge  Tag  SectionHeading  Container  accordion  dialog
+│  │  ├─ hero/ services/ portfolio/ process/ pricing/ stack/ faq/ contact/
+│  ├─ hooks/ usePrefersReducedMotion  useScrolled  useInView  useSmoothScroll
+│  ├─ providers/ SmoothScrollProvider.tsx
+│  ├─ data/ site  services  projects  process  pricing  stack  faq
+│  ├─ lib/ animation/{gsap,lenis,presets}  contact/schema  whatsapp  format  env  cn
+│  ├─ assets/ brand/  projects/
+│  └─ styles/global.css
+└─ tests/ whatsapp  format  contact-schema  contact-email
+```
+
+## 7. Qualidade, SEO e acessibilidade
+
+- **Lighthouse mobile ≥ 90** em Performance, Acessibilidade, Boas Práticas e SEO.
+- **SEO:** `<title>` e `description` em pt-BR; Open Graph + Twitter Card com imagem 1200×630; `sitemap.xml` e `robots.txt`; JSON-LD `Organization`; `lang="pt-BR"`; URL canônica.
+- **Favicon e OG:** **exportados do Figma** pelo titular e colocados em `public/` (ADR-012). Arquivos: `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180), `icon-512.png`, `og-image.png` (1200×630, fundo preto, símbolo e nome). Até lá, ficam placeholders com os nomes finais.
+- **Acessibilidade:** HTML semântico, skip link, foco visível (`brand-light`), contraste AA, `alt` em todas as imagens, teclado no menu e no accordion.
+- **Imagens:** `vite-imagetools` → `<picture>` AVIF/WebP com `srcset`, `loading="lazy"` e `decoding="async"` (exceto acima da dobra), `width`/`height` explícitos.
+- **Fontes:** só o subset latin, `font-display: swap`, preload das fontes críticas.
+
+## 8. Variáveis de ambiente
+
+`.env.example` (só nomes e comentários):
+
+```
+RESEND_API_KEY=            # chave do Resend com permissão "Sending access" (criar uma só para o site)
+CONTACT_TO_EMAIL=contato@rossosoftware.com
+CONTACT_FROM_EMAIL=site@rossosoftware.com
+TURNSTILE_SECRET_KEY=
+PUBLIC_TURNSTILE_SITE_KEY=
+PUBLIC_WHATSAPP_NUMBER=55XXXXXXXXXXX   # só números, com DDI 55 + DDD
+```
+
+| Variável | Onde vive | Quando é lida |
+|---|---|---|
+| `PUBLIC_WHATSAPP_NUMBER`, `PUBLIC_TURNSTILE_SITE_KEY` | `.env` local; **variáveis de build** no Workers Builds | no build (embutidas no JS/HTML via `envPrefix`) |
+| `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | `vars` no `wrangler.jsonc` | runtime do Worker |
+| `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY` | `.dev.vars` local; `wrangler secret put` em produção | runtime do Worker |
+
+## 9. Deploy
+
+- Repositório **público** `rosso-software/site` (já existe; `origin` configurado). Primeiro push: `git push -u origin main`.
+- Cloudflare **Workers Builds** conectado ao GitHub: cada push na `main` publica. Build: `npm run build`; deploy: `npx wrangler deploy`.
+- Domínio `rossosoftware.com` como Custom Domain do Worker + redirect 301 de `www.rossosoftware.com` para o apex (Redirect Rule).
+- **Atenção:** o domínio tem registros de **Email Routing** (MX/SPF) e do **Resend** (`send`, DKIM, `_dmarc`). **Não remover nem alterar.** Só adicionar.
+
+## 10. Sprints
+
+1. **Base:** setup, tokens, fontes, layout, header/footer, logo, favicons provisórios, GSAP + Lenis, Worker stub, spike de pré-render, deploy inicial.
+2. **Conteúdo:** todas as seções com conteúdo e responsividade, sem animações complexas.
+3. **Animações:** símbolo do hero, reveals, portfólio horizontal fixado, timeline, marquee.
+4. **Contato:** formulário, Worker `/api/contact`, Resend, Turnstile, feedback, privacidade, 404.
+5. **Polimento:** SEO, OG/favicons finais, Lighthouse, mobile, acessibilidade, README, domínio.
+
+Detalhes em `docs/sprints/sprint-N.md`.
