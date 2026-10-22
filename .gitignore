@@ -1,0 +1,25 @@
+# Dependências e build
+node_modules
+dist
+coverage
+*.tsbuildinfo
+
+# Variáveis de ambiente e segredos (nunca commitar)
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+
+# Cloudflare / Wrangler
+.wrangler/
+
+# Briefing original (fora do repositório público)
+PROMPT-CLAUDE-CODE-site-rosso.md
+
+# Sistema / editor
+.DS_Store
+*.log
+.vscode/*
+!.vscode/extensions.json
+.idea
