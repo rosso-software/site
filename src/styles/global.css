@@ -1,0 +1,112 @@
+@import 'tailwindcss';
+
+/* Fonts: self-hosted, latin subset only (brief §7). */
+@import '@fontsource/outfit/latin-400.css';
+@import '@fontsource/outfit/latin-500.css';
+
+/* Lenis base styles (html.lenis height, stopped state, data-lenis-prevent). */
+@import 'lenis/dist/lenis.css';
+
+/*
+ * @fontsource-variable/inter ships every subset in one CSS file. Declaring the
+ * latin face by hand keeps the other subsets out of the build output.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@theme {
+  /* Colors (brief §3, ADR-011). Carmine is an accent, never a full background. */
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-2: #111111;
+  --color-border: #1f1f1f;
+  --color-fg: #ffffff;
+  --color-muted: #a3a3a3;
+  --color-brand: #9b111e;
+  /* Only for small carmine text and the focus ring: #9b111e on black is 2.5:1. */
+  --color-brand-light: #e05561;
+
+  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Display headings: slightly tight tracking (brand guide). */
+  --tracking-display: -0.02em;
+
+  /* Fixed header height (border included). Also the anchor offset via scroll-margin-top. */
+  --spacing-header: 4.5rem;
+
+  /*
+   * CSS keyframes for Radix open/close states (Radix waits for `animationend`
+   * before unmounting). Only opacity and transform are animated.
+   */
+  --animate-fade-in: fade-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-fade-out: fade-out 200ms ease-in both;
+  --animate-menu-in: menu-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-menu-out: menu-out 250ms ease-in both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+      transform: translateY(-0.75rem);
+    }
+  }
+
+  @keyframes menu-out {
+    to {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+  }
+
+  ::selection {
+    @apply bg-brand text-fg;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-light;
+  }
+
+  /* Native smooth scroll only when Lenis is not driving the page. */
+  @media (prefers-reduced-motion: no-preference) {
+    html:not(.lenis) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  /* Anchored sections stop below the fixed header (Lenis, native scroll and no-JS). */
+  [id] {
+    scroll-margin-top: var(--spacing-header);
+  }
+}
