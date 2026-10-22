@@ -1,3 +1,5 @@
+import { sections } from '@/data/sections'
+
 /** Navigation entry that points to a section of the home page. */
 export type NavItem = {
   label: string
@@ -47,12 +49,10 @@ export const site: SiteData = {
     linkedin: undefined,
     github: undefined,
   },
-  nav: [
-    { label: 'Serviços', sectionId: 'servicos' },
-    { label: 'Portfólio', sectionId: 'portfolio' },
-    { label: 'Preços', sectionId: 'precos' },
-    { label: 'Contato', sectionId: 'contato' },
-  ],
+  // Anchors come from sections.ts, so renaming a section id never breaks the menu.
+  nav: [sections.services, sections.portfolio, sections.pricing, sections.contact].map(
+    ({ label, id }) => ({ label, sectionId: id }),
+  ),
   whatsappMessage: 'Olá! Vim pelo site da Rosso Software e quero começar um projeto.',
   copyright: '© 2026 Rosso Software',
 }
