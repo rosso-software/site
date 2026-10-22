@@ -23,26 +23,26 @@ O repositório é **público** e também é portfólio de um dev fullstack em bu
 
 Regra de versões: usar sempre a **versão estável mais recente compatível entre si**, não a versão citada em briefings. Na instalação, confirme as versões (`npm view <pacote> version`), atualize esta tabela e registre as mudanças de API em `docs/decisions.md` (ADR-002).
 
-| Camada | Escolha | Versão-alvo (2026-10-20) |
+| Camada | Escolha | Versão instalada (2026-10-21) |
 |---|---|---|
 | Build | Vite | 8.3.x |
 | UI | React + React DOM | 19.3.x |
 | Plugin React | @vitejs/plugin-react | 6.1.x |
-| Linguagem | TypeScript (`strict`) | última estável |
+| Linguagem | TypeScript (`strict`) | 6.0.x (o 7.x ainda não é suportado pelo typescript-eslint, ver ADR-002) |
 | Estilo | Tailwind CSS v4 + @tailwindcss/vite | 4.3.x |
-| Componentes | shadcn (Radix Accordion, Dialog), clsx, tailwind-merge | últimas |
+| Componentes | shadcn (Radix Dialog; Accordion no Sprint 2) via pacote `radix-ui`, clsx, tailwind-merge | radix-ui 1.8.x · clsx 2.1.x · tailwind-merge 3.7.x |
 | Animação | gsap + @gsap/react (`useGSAP`) | 3.15.x / 2.1.x |
 | Scroll suave | lenis | 1.3.x |
-| Validação | zod | 4.6.x |
-| E-mail | resend | 6.x |
+| Validação | zod | 4.6.x (Sprint 4) |
+| E-mail | resend | 6.x (Sprint 4) |
 | Anti-spam | Cloudflare Turnstile + honeypot | — |
 | Backend / deploy | Cloudflare Workers + static assets, via @cloudflare/vite-plugin e wrangler | 1.64.x / 4.151.x |
-| Pré-render | vite-prerender-plugin (sujeito ao spike do Sprint 1) | 0.5.x |
-| Imagens | vite-imagetools (AVIF/WebP + `<picture>`) | 12.x |
-| Fontes | @fontsource/outfit, @fontsource-variable/inter | 5.x |
-| Ícones da stack | simple-icons (CC0) | 16.x |
-| Testes | vitest | 5.x |
-| Lint / formatação | ESLint (typescript-eslint, react-hooks, react-refresh, jsx-a11y) + Prettier (plugin Tailwind) | últimas |
+| Pré-render | script próprio pós-build (`scripts/prerender.ts`, `renderToString`) | — (ADR-004, plano B) |
+| Imagens | vite-imagetools (AVIF/WebP + `<picture>`) | 12.x (Sprint 2) |
+| Fontes | @fontsource/outfit, @fontsource-variable/inter | 5.3.x |
+| Ícones da stack | simple-icons (CC0) | 16.x (Sprint 2) |
+| Testes | vitest | 5.x (Sprint 4) |
+| Lint / formatação | ESLint 10 (typescript-eslint, react-hooks, react-refresh, jsx-a11y-x) + Prettier (plugin Tailwind) | eslint 10.13 · typescript-eslint 8.72 · prettier 3.9 |
 
 Gerenciador de pacotes: **npm** (Node 24, fixado em `.nvmrc`).
 
@@ -51,30 +51,31 @@ Gerenciador de pacotes: **npm** (Node 24, fixado em `.nvmrc`).
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Vite dev server + Worker rodando no workerd (via @cloudflare/vite-plugin) |
-| `npm run build` | `tsc -b && vite build` (client + Worker) |
+| `npm run build` | `tsc -b && vite build && node scripts/prerender.ts` (client + Worker + pré-render das páginas) |
 | `npm run preview` | serve o build no workerd |
 | `npm run lint` | ESLint + `tsc -b --noEmit` + `prettier --check .` |
 | `npm run format` | `prettier --write .` |
-| `npm test` | Vitest |
+| `npm test` | Vitest (placeholder até o Sprint 4) |
 | `npm run cf-typegen` | `wrangler types` (gera `worker-configuration.d.ts`) |
 | `npm run deploy` | `npm run build && wrangler deploy` (normalmente o deploy é feito pelo Workers Builds) |
 
-Os comandos são criados no Sprint 1. Se algum mudar, atualize esta tabela.
+Se algum comando mudar, atualize esta tabela.
 
 ## Estrutura
 
 ```
 ├─ index.html  privacidade.html   # entries do Vite; meta tags/OG/JSON-LD estáticos
-├─ worker/                        # Worker da Cloudflare: POST /api/contact
+├─ worker/                        # Worker da Cloudflare: /api/* (health; contact no Sprint 4)
+├─ scripts/prerender.ts           # pré-render pós-build (ADR-004)
 ├─ public/                        # favicons, OG, robots, sitemap, 404 (arquivos estáticos)
 ├─ src/
-│  ├─ main.tsx  prerender.tsx  App.tsx
+│  ├─ main.tsx  prerender.tsx  App.tsx   # prerender.tsx só roda no build (Node)
 │  ├─ privacy/                    # entry da página /privacidade
 │  ├─ components/<seção>/         # um diretório por seção (hero, services, portfolio…)
 │  ├─ components/{layout,brand,ui}/
 │  ├─ hooks/  providers/
 │  ├─ data/                       # conteúdo editável: site, services, projects, pricing, faq…
-│  ├─ lib/                        # animation/, contact/, whatsapp, format, env, cn
+│  ├─ lib/                        # animation/, contact/, whatsapp, format, env, cn, mount
 │  ├─ assets/                     # brand/ (SVGs), projects/ (imagens)
 │  └─ styles/global.css           # Tailwind + @theme (tokens)
 ├─ tests/
@@ -103,7 +104,8 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 
 ## Animações (regras)
 
-- Setup central em `src/lib/animation/` (registro de plugins) + `SmoothScrollProvider` (Lenis ↔ ScrollTrigger).
+- Setup central em `src/lib/animation/` (registro de plugins, `createLenis`) + `SmoothScrollProvider` (Lenis ↔ ScrollTrigger). Sempre importe `gsap`/`ScrollTrigger`/`useGSAP` de `@/lib/animation/gsap`.
+- Links de seção (`/#id`) usam `useSectionLinkHandler`. O recuo do header fixo vem só do `scroll-margin-top` (global.css), que o Lenis e o scroll nativo respeitam: não passe `offset` manual.
 - Cada seção usa `useGSAP(() => {…}, { scope })` com `gsap.matchMedia()`. Nunca crie ScrollTriggers fora de um contexto do `useGSAP` (é o que garante o cleanup, inclusive no StrictMode).
 - `prefers-reduced-motion: reduce` → sem Lenis, sem animações de scroll, conteúdo visível direto.
 - Anime só `transform` e `opacity`. Única exceção documentada: `stroke-dashoffset` no desenho do símbolo do hero (ADR-009).

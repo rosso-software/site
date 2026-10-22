@@ -7,7 +7,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 001 | Stack: React + Vite + TypeScript | Aceita |
 | 002 | Política de versões: estável mais recente | Aceita |
 | 003 | Backend: Worker no mesmo projeto via @cloudflare/vite-plugin | Aceita |
-| 004 | Pré-renderização no build | A validar (Sprint 1) |
+| 004 | Pré-renderização no build (plano B: script próprio) | Aceita |
 | 005 | `/privacidade` como segundo entry HTML | Aceita |
 | 006 | Repositório público, sem LICENSE | Aceita |
 | 007 | Hospedagem: Cloudflare Workers | Aceita |
@@ -54,7 +54,21 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **Resend 6:** o campo é `replyTo` (camelCase) no SDK.
 - **@cloudflare/vite-plugin:** o diretório de assets é definido pelo plugin (não declarar `assets.directory` no `wrangler.jsonc`), e o `vite build` gera um `wrangler.json` de saída usado pelo `wrangler deploy`.
 
-*(Preencher aqui as diferenças encontradas durante a instalação.)*
+**Versões instaladas no Sprint 1 (2026-10-21) e desvios da regra:**
+- **TypeScript 6.0.3**, não 7.0.2 (`latest`): o `typescript-eslint` 8.72 declara `typescript <6.1.0`. Reavaliar quando o typescript-eslint suportar o 7.
+- **ESLint 10.13 + `eslint-plugin-jsx-a11y-x` 0.2** (fork mantido pelo es-tooling, mesmas regras): o `eslint-plugin-jsx-a11y` original não é publicado desde 2024 e só declara peer até o ESLint 9, que já está fora de suporte. Alternativa descartada: ESLint 9 (deprecated) ou `--legacy-peer-deps`.
+- **`vite-prerender-plugin` não instalado** (ver ADR-004).
+- **`compatibility_date` do Worker = `2026-10-12`**: o `@cloudflare/vite-plugin` 1.64.0 traz o workerd `2026-10-12`, e uma data mais nova que o runtime faz o `vite dev`/`preview` falhar (`The Workers runtime failed to start`). Regra: a data nunca pode passar a versão do workerd que o plugin usa (`npm ls workerd`).
+- **npm 11 `allowScripts`:** o `package.json` libera os scripts de instalação só de `esbuild` e `workerd` (download/validação do binário).
+
+**Diferenças de API encontradas:**
+- **Vite 8:** `build.rollupOptions` virou `build.rolldownOptions` (o antigo é alias *deprecated*). Com o Cloudflare plugin, o `input` dos HTMLs precisa ficar em `environments.client.build.rolldownOptions`: no nível de topo ele vale também para o environment do Worker e quebra o build (`UNRESOLVED_ENTRY`).
+- **Vite 8:** existe `resolve.tsconfigPaths`, mas o alias `@` ficou explícito em `resolve.alias` (mais previsível com project references).
+- **shadcn 4:** o CLI lê os `paths` só do `tsconfig.json` raiz. Sem eles, gerou o arquivo numa pasta literal `@/` e instalou um pacote npm chamado `cn` (removido). Por isso o `tsconfig.json` raiz repete o `paths`. O `components.json` usa `cssVariables: false` e `utils: @/lib/cn`; o `dialog` gerado foi reestilizado com os tokens do projeto.
+- **shadcn 4 / Radix:** os componentes importam do pacote único `radix-ui` (`import { Dialog } from 'radix-ui'`), não de `@radix-ui/react-*`. As animações de abrir/fechar usam `@keyframes` próprios no `@theme` (sem `tw-animate-css`).
+- **React 19:** `ref` é prop comum (sem `forwardRef`) e o contexto é renderizado direto (`<Context value>`).
+- **Lenis 1.3:** `autoRaf: false` + `gsap.ticker` para dirigir o rAF; `lenis.on()` devolve a função de remoção do listener; o `scrollTo(elemento)` já desconta `scroll-margin-top` (por isso não há `offset` manual).
+- **@cloudflare/vite-plugin:** confirmado que o `vite build` gera `dist/client` (assets) e `dist/rosso_site/wrangler.json` (Worker), usado pelo `wrangler deploy`.
 
 ## ADR-003 — Backend: Worker no mesmo projeto via @cloudflare/vite-plugin
 **Data:** 2026-10-20 · **Status:** Aceita
@@ -71,11 +85,11 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 **Consequências.** O `vite dev` roda o Worker no **workerd** (mesmo runtime de produção), com HMR do front. O schema Zod é importado pelo front e pelo Worker. Tipos do `Env` via `wrangler types`.
 
 ## ADR-004 — Pré-renderização no build
-**Data:** 2026-10-20 · **Status:** A validar (spike no Sprint 1)
+**Data:** 2026-10-20 · **Status:** Aceita (spike concluído em 2026-10-21: plano B)
 
 **Contexto.** As meta tags (title, description, OG, Twitter, JSON-LD, `lang`) ficam estáticas no HTML de qualquer jeito, então o preview em redes sociais não depende disso. O problema é o conteúdo: numa SPA, o hero só aparece depois de baixar e executar React + GSAP, o que piora o LCP no mobile. Além disso, alguns buscadores e crawlers de IA não executam JS.
 
-**Decisão.** Pré-renderizar `/` e `/privacidade` no build com **`vite-prerender-plugin`** (MIT, mantido pelo time do Preact, suporta Vite 8): `src/prerender.tsx` exporta `prerender()` com `renderToString`, e o cliente usa `hydrateRoot`.
+**Decisão (original, plano A — não adotado, ver resultado abaixo).** Pré-renderizar `/` e `/privacidade` no build com **`vite-prerender-plugin`** (MIT, mantido pelo time do Preact, suporta Vite 8): `src/prerender.tsx` exporta `prerender()` com `renderToString`, e o cliente usa `hydrateRoot`.
 
 **Plano de contingência (timebox, sem travar o Sprint 1):**
 1. **Plano A:** `vite-prerender-plugin` + `@cloudflare/vite-plugin` + 2 entries. Se não funcionar rápido, ir para o B.
@@ -84,7 +98,11 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Consequências.** Nenhum acesso a `window`/`document` durante o render. Estados iniciais de animação são aplicados só no cliente (`.js-motion` no `<html>` + `useGSAP`), para não haver flash nem divergência de hidratação.
 
-*(Registrar aqui o resultado do spike: plano adotado, problemas encontrados, data.)*
+**Resultado do spike (2026-10-21): plano B.**
+- **Plano A descartado** após ler o código do `vite-prerender-plugin` 0.5.14: ele usa **um único template HTML** (o primeiro `.html` do input) para todas as rotas e emite as rotas extras como `rota/index.html`. Não atende dois entries com `<title>`, meta e script próprios (ADR-005). Usá-lo exigiria juntar as duas páginas num bundle só e mover as meta tags para o JS.
+- **Plano B adotado:** `scripts/prerender.ts`, executado depois do `vite build` (Node 24 roda `.ts` direto, com *type stripping*). Ele compila `src/prerender.tsx` para Node com uma config Vite mínima (sem o Cloudflare plugin), chama `renderToString` para cada página listada em `pages` e injeta o HTML no `<div id="root">` de `dist/client/index.html` e `dist/client/privacidade.html`. O cliente usa `hydrateRoot` quando o `#root` já tem conteúdo (`src/lib/mount.tsx`); no dev, `createRoot`.
+- **Preload das fontes:** `src/prerender.tsx` importa as woff2 críticas (Inter latin e Outfit 400 latin) com `?url`. Como o nome do arquivo usa hash de conteúdo, a URL é a mesma que o CSS do cliente referencia. O script confere que o arquivo existe em `dist/client` (falha o build se não existir) e injeta `<link rel="preload" as="font" crossorigin>` no `<head>`.
+- **Verificado:** `view-source` de `/` e `/privacidade` traz header, conteúdo e footer; sem avisos de hidratação no console (Chromium headless); sem JS, o conteúdo aparece.
 
 ## ADR-005 — `/privacidade` como segundo entry HTML
 **Data:** 2026-10-20 · **Status:** Aceita
@@ -93,7 +111,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Alternativas.** **React Router** (ou outro router): pesa no bundle e exige SPA fallback, só para duas páginas. **Roteamento manual por `location.pathname`**: mistura duas páginas no mesmo bundle e complica o pré-render.
 
-**Consequências.** Zero dependência, cada página com o seu `<title>`/meta, ambas pré-renderizáveis. Os links do header na página de privacidade apontam para `/#secao`. Se o `vite-prerender-plugin` gerar `/privacidade` sozinho (via `additionalPrerenderRoutes`), reavaliar no spike se o segundo entry continua necessário.
+**Consequências.** Zero dependência, cada página com o seu `<title>`/meta, ambas pré-renderizáveis. Os links do header usam sempre `/#secao`: na home, `useSectionLinkHandler` intercepta e rola suavemente; na privacidade, o navegador navega para a home. O spike (ADR-004) confirmou o segundo entry: o `vite-prerender-plugin` não suporta templates por página. O input fica em `environments.client` (ADR-002).
 
 ## ADR-006 — Repositório público, sem LICENSE
 **Data:** 2026-10-20 · **Status:** Aceita

@@ -25,7 +25,7 @@ O código também é portfólio (o titular busca vagas como dev fullstack): prec
 | Fontes | **Outfit** (títulos e logo) e **Inter** (texto), self-hosted via `@fontsource`, com preload |
 | Formulário | **Zod** (cliente e servidor) + Worker `POST /api/contact` + **Resend** + **Cloudflare Turnstile** + honeypot |
 | Deploy | **Cloudflare Workers** com static assets, Worker e app no mesmo projeto via **@cloudflare/vite-plugin** |
-| Pré-render | `vite-prerender-plugin` no build (sujeito ao spike do Sprint 1, ADR-004) |
+| Pré-render | script próprio pós-build (`scripts/prerender.ts` + `renderToString`), resultado do spike do Sprint 1 (ADR-004) |
 
 Versões exatas e justificativas: `CLAUDE.md` (tabela de stack) e `docs/decisions.md`.
 
@@ -62,7 +62,7 @@ Página única (`/`) + página de privacidade (`/privacidade`). Seções com ân
 
 ### Header (fixo)
 - Logo à esquerda.
-- Links: Serviços · Portfólio · Preços · Contato, com scroll suave (Lenis) até a seção, descontando a altura do header.
+- Links: Serviços · Portfólio · Preços · Contato, com scroll suave (Lenis) até a seção, descontando a altura do header (via `scroll-margin-top`).
 - Botão **"Começar projeto"**, que abre o WhatsApp.
 - Mobile: menu hambúrguer animado (Radix Dialog: foco preso, Esc fecha, foco volta ao botão).
 - Ao rolar, o header ganha fundo `surface` translúcido com leve `backdrop-blur`.
@@ -152,7 +152,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 
 ## 5. Animações: regras gerais
 
-- **Inicialização centralizada:** `src/lib/animation/gsap.ts` registra `ScrollTrigger` e `useGSAP`; `SmoothScrollProvider` cria o Lenis e o sincroniza com o ScrollTrigger (`lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add(t => lenis.raf(t * 1000))`, `gsap.ticker.lagSmoothing(0)`).
+- **Inicialização centralizada:** `src/lib/animation/gsap.ts` registra `ScrollTrigger` e `useGSAP`; `src/lib/animation/lenis.ts` (`createLenis`) cria o Lenis e o sincroniza com o ScrollTrigger, e o `SmoothScrollProvider` controla o ciclo de vida (`lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add(t => lenis.raf(t * 1000))`, `gsap.ticker.lagSmoothing(0)`).
 - **Por seção:** `useGSAP(() => { const mm = gsap.matchMedia(); … }, { scope: ref })`. O contexto reverte tudo no unmount.
 - **Acessibilidade:** com `prefers-reduced-motion: reduce`, sem Lenis e sem animações de scroll; tudo visível direto.
 - **Sem flash no pré-render:** um script inline no `<head>` adiciona `.js-motion` ao `<html>` só quando há JS e o movimento é permitido. O CSS esconde o estado inicial (ex.: traço do símbolo) apenas sob essa classe.
@@ -163,7 +163,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 ## 6. Arquitetura
 
 - **Entries do Vite:** `index.html` (home) e `privacidade.html` (ADR-005). Meta tags, OG, Twitter Card e JSON-LD estáticos em cada HTML.
-- **Pré-render** no build + `hydrateRoot` no cliente (ADR-004).
+- **Pré-render** pós-build (`scripts/prerender.ts`) + `hydrateRoot` no cliente via `src/lib/mount.tsx` (ADR-004).
 - **Code splitting:** `ContactForm` (Zod + Turnstile) via `React.lazy`, carregado quando a seção de contato se aproxima. O pré-render entrega um esqueleto com a mesma altura (sem CLS). O script do Turnstile só é injetado quando o form monta.
 - **Worker** (`worker/index.ts`): roteia `POST /api/contact`; o resto é servido pelos static assets. `run_worker_first: ["/api/*"]`, `not_found_handling: "404-page"` (ADR-003).
 - **Tipagem:** TS project references (`tsconfig.app.json`, `tsconfig.worker.json`, `tsconfig.node.json`); tipos do `Env` via `wrangler types`; schema Zod compartilhado em `src/lib/contact/schema.ts`.
@@ -177,6 +177,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 ├─ vite.config.ts  wrangler.jsonc  worker-configuration.d.ts
 ├─ tsconfig.json  tsconfig.app.json  tsconfig.worker.json  tsconfig.node.json
 ├─ eslint.config.js  .prettierrc  .prettierignore  components.json  vitest.config.ts
+├─ scripts/ prerender.ts
 ├─ .env.example  .gitignore  .nvmrc
 ├─ public/ favicon.svg  favicon-32.png  apple-touch-icon.png  icon-512.png  og-image.png
 │          site.webmanifest  robots.txt  sitemap.xml  404.html
@@ -185,14 +186,14 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 │  ├─ main.tsx  prerender.tsx  App.tsx
 │  ├─ privacy/ main.tsx  PrivacyPage.tsx
 │  ├─ components/
-│  │  ├─ layout/ Header  MobileMenu  Footer  SkipLink
-│  │  ├─ brand/ RossoSymbol  Logo
+│  │  ├─ layout/ PageShell  Header  MobileMenu  Footer  SkipLink
+│  │  ├─ brand/ RossoSymbol  Logo  symbolPaths
 │  │  ├─ ui/ Button  Badge  Tag  SectionHeading  Container  accordion  dialog
 │  │  ├─ hero/ services/ portfolio/ process/ pricing/ stack/ faq/ contact/
 │  ├─ hooks/ usePrefersReducedMotion  useScrolled  useInView  useSmoothScroll
-│  ├─ providers/ SmoothScrollProvider.tsx
-│  ├─ data/ site  services  projects  process  pricing  stack  faq
-│  ├─ lib/ animation/{gsap,lenis,presets}  contact/schema  whatsapp  format  env  cn
+│  ├─ providers/ SmoothScrollProvider.tsx  smoothScrollContext.ts
+│  ├─ data/ site  hero  services  projects  process  pricing  stack  faq
+│  ├─ lib/ animation/{gsap,lenis,presets}  contact/schema  whatsapp  format  env  cn  mount
 │  ├─ assets/ brand/  projects/
 │  └─ styles/global.css
 └─ tests/ whatsapp  format  contact-schema  contact-email
