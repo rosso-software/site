@@ -10,3 +10,12 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
+
+/** Portfolio screenshots: `?project` expands to AVIF/WebP variants (imagetools.config.ts). */
+declare module '*?project' {
+  // Import inside the block: a top-level import would turn this file into a
+  // module and break the global `ImportMetaEnv` declarations above.
+  import type { Picture } from 'vite-imagetools'
+  const picture: Picture
+  export default picture
+}
