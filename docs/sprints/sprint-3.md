@@ -1,7 +1,9 @@
 # Sprint 3 — Animações
 
 ## Objetivo
-Dar vida ao site com as animações de scroll que são o argumento de venda da Rosso: desenho do símbolo no hero, reveals em cascata, portfólio horizontal fixado, timeline desenhada pelo scroll, marquee da stack, header com blur e menu mobile animado. Tudo elegante, performático, acessível (reduced motion) e com cleanup correto.
+> A seção Stack (e o marquee) foi removida no Sprint 2 (ADR-016).
+
+Dar vida ao site com as animações de scroll que são o argumento de venda da Rosso: desenho do símbolo no hero, reveals em cascata, portfólio horizontal fixado, timeline desenhada pelo scroll, header com blur e menu mobile animado. Tudo elegante, performático, acessível (reduced motion) e com cleanup correto.
 
 ## Pré-requisitos
 - [ ] Sprint 2 concluído e aprovado (PR mergeado, se aplicável). Ler o Registro de execução dele.
@@ -36,11 +38,6 @@ Dar vida ao site com as animações de scroll que são o argumento de venda da R
 ### Como funciona
 - [ ] Linha da timeline com `scaleY` de 0 a 1 (`transform-origin: top`) com scrub ao longo da seção; cada etapa ganha destaque (opacidade/cor via classe) quando a linha passa.
 
-### Stack (marquee)
-- [ ] CSS `@keyframes` com `translateX(-50%)` sobre a lista duplicada; a cópia com `aria-hidden="true"` e ícones sem foco.
-- [ ] `animation-play-state: paused` no hover (opcional) e `animation: none` com reduced motion.
-- [ ] Hover dos ícones: `muted` → `brand` (transição de `color`, que não é animação de layout).
-
 ### Header e menu
 - [ ] Header: fundo `surface` translúcido + `backdrop-blur` quando rolado (transição de `opacity` de uma camada de fundo, não de `background-color` do header).
 - [ ] Menu mobile: entrada/saída do painel (`opacity` + `y`/`x`) e itens em stagger; ícone hambúrguer ↔ X animado com `transform`.
@@ -57,15 +54,14 @@ Dar vida ao site com as animações de scroll que são o argumento de venda da R
 
 ## Arquivos
 **Criar:** `src/lib/animation/reveal.ts` (ou `src/hooks/useReveal.ts`), CSS de animação em `src/styles/global.css` (ou `src/styles/animations.css`).
-**Atualizar:** `src/components/brand/RossoSymbol.tsx`, `hero/Hero.tsx`, `portfolio/Portfolio.tsx`, `process/Process.tsx`, `stack/StackMarquee.tsx`, `layout/Header.tsx`, `layout/MobileMenu.tsx`, cards e seções com `data-reveal`, `docs/decisions.md` (ajustes do ADR-009), este arquivo.
+**Atualizar:** `src/components/brand/RossoSymbol.tsx`, `hero/Hero.tsx`, `portfolio/Portfolio.tsx`, `process/Process.tsx`, `layout/Header.tsx`, `layout/MobileMenu.tsx`, cards e seções com `data-reveal`, `docs/decisions.md` (ajustes do ADR-009), este arquivo.
 
 ## Critérios de aceite
 - [ ] O símbolo é desenhado ao carregar, sem flash do símbolo completo antes.
 - [ ] Os cards entram em cascata ao entrar na tela.
 - [ ] Portfólio: rolagem horizontal fixada no desktop; lista vertical no mobile.
 - [ ] A linha da timeline acompanha o scroll.
-- [ ] O marquee roda infinito sem "pulo" na emenda.
-- [ ] Com reduced motion emulado: sem Lenis, sem animações de scroll, todo o conteúdo visível e o marquee parado.
+- [ ] Com reduced motion emulado: sem Lenis, sem animações de scroll, todo o conteúdo visível.
 - [ ] Sem JS (DevTools → Disable JavaScript), com o pré-render ativo: todo o conteúdo visível.
 - [ ] Build e lint sem erros.
 
@@ -87,9 +83,6 @@ git commit -m "feat: adiciona rolagem horizontal no portfólio"
 
 git add src/components/process/
 git commit -m "feat: anima linha do tempo com o scroll"
-
-git add src/components/stack/ src/styles/
-git commit -m "feat: adiciona marquee da stack"
 
 git add src/components/layout/
 git commit -m "feat: anima header e menu mobile"

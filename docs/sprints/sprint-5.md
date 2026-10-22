@@ -53,7 +53,7 @@ Deixar o site pronto para o público: SEO completo (meta, OG, JSON-LD, sitemap, 
 - [ ] Variáveis de ambiente (tabela: onde vive cada uma, build vs runtime).
 - [ ] Deploy (Workers Builds, secrets com `wrangler secret put`, domínio).
 - [ ] Como editar conteúdo (`src/data/*`).
-- [ ] **Créditos:** componentes de terceiros (shadcn/Radix, 21st.dev, se houver), `simple-icons`, fontes, com origem e licença.
+- [ ] **Créditos:** componentes de terceiros (shadcn/Radix, 21st.dev, se houver), fontes, com origem e licença.
 - [ ] **Licença:** o código é público para fins de portfólio; a marca Rosso Software, o logo e os textos são de uso exclusivo. Sem arquivo LICENSE.
 
 ### Domínio (após o merge na `main` e o deploy de produção)
