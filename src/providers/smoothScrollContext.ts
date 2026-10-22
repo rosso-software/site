@@ -1,0 +1,15 @@
+import { createContext } from 'react'
+
+export type SmoothScrollApi = {
+  /**
+   * Scrolls to a section by `id` (below the fixed header) and updates the URL hash.
+   * Returns false if the section is not on this page.
+   */
+  scrollToSection: (id: string) => boolean
+  /** Pauses smooth scrolling (e.g. while a modal is open). */
+  stop: () => void
+  /** Resumes smooth scrolling. */
+  start: () => void
+}
+
+export const SmoothScrollContext = createContext<SmoothScrollApi | null>(null)
