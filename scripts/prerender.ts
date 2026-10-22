@@ -15,6 +15,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { build } from 'vite'
 
+import { projectImagetools } from '../imagetools.config.ts'
+
 type PrerenderModule = {
   pages: { file: string; render: () => string }[]
   fontPreloads: string[]
@@ -24,15 +26,30 @@ const root = fileURLToPath(new URL('..', import.meta.url))
 const clientDir = path.join(root, 'dist/client')
 const ssrOutDir = path.join(root, 'node_modules/.tmp/prerender')
 const EMPTY_ROOT = '<div id="root"></div>'
+/** Root-relative URLs of emitted assets (fonts, images) in rendered markup. */
+const ASSET_URL = /\/assets\/[^"'\s,)]+/g
+
+/**
+ * Fails the build if a URL points to a file the client build did not emit
+ * (e.g. the SSR and client builds hashing an asset differently).
+ */
+async function assertAssetsExist(urls: Iterable<string>, source: string): Promise<void> {
+  for (const url of new Set(urls)) {
+    await access(path.join(clientDir, url)).catch(() => {
+      throw new Error(`${source}: ${url} not found in the client build`)
+    })
+  }
+}
 
 // Standalone config on purpose: the Cloudflare plugin from vite.config.ts
-// would also build the Worker. Alias and env prefix mirror vite.config.ts.
+// would also build the Worker. Alias, env prefix and image options mirror
+// vite.config.ts.
 await build({
   root,
   configFile: false,
   logLevel: 'warn',
   envPrefix: ['VITE_', 'PUBLIC_'],
-  plugins: [react()],
+  plugins: [react(), projectImagetools()],
   resolve: { alias: { '@': path.join(root, 'src') } },
   // Bundle dependencies too, so Node never has to resolve them on its own.
   ssr: { noExternal: true },
@@ -48,11 +65,7 @@ const entry = pathToFileURL(path.join(ssrOutDir, 'prerender.js')).href
 const { pages, fontPreloads } = (await import(entry)) as PrerenderModule
 
 // A preload pointing to a missing file would waste a request on every visit.
-for (const href of fontPreloads) {
-  await access(path.join(clientDir, href)).catch(() => {
-    throw new Error(`Font preload not found in the client build: ${href}`)
-  })
-}
+await assertAssetsExist(fontPreloads, 'font preload')
 
 const preloadTags = fontPreloads
   .map((href) => `<link rel="preload" href="${href}" as="font" type="font/woff2" crossorigin>`)
@@ -65,9 +78,12 @@ for (const page of pages) {
     throw new Error(`${page.file}: expected an empty ${EMPTY_ROOT} to prerender into`)
   }
 
+  const markup = page.render()
+  await assertAssetsExist(markup.match(ASSET_URL) ?? [], page.file)
+
   // Function replacers: rendered markup may contain `$` sequences.
   const output = html
-    .replace(EMPTY_ROOT, () => `<div id="root">${page.render()}</div>`)
+    .replace(EMPTY_ROOT, () => `<div id="root">${markup}</div>`)
     .replace('</head>', () => `  ${preloadTags}\n  </head>`)
 
   await writeFile(file, output)
