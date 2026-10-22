@@ -4,6 +4,8 @@ export type HeroData = {
   subtitle: string
   primaryCta: string
   secondaryCta: string
+  /** Text of the "scroll to explore" indicator at the bottom of the hero. */
+  scrollHint: string
 }
 
 export const hero: HeroData = {
@@ -12,4 +14,5 @@ export const hero: HeroData = {
     'Landing pages com animação, sistemas sob medida e suporte contínuo, do briefing à manutenção.',
   primaryCta: 'Chamar no WhatsApp',
   secondaryCta: 'Ver portfólio',
+  scrollHint: 'Role para explorar',
 }
