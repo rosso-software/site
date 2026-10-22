@@ -1,0 +1,11 @@
+dist
+coverage
+.wrangler
+node_modules
+package-lock.json
+worker-configuration.d.ts
+src/components/brand/symbolPaths.ts
+public/*.svg
+docs
+CLAUDE.md
+PROMPT-CLAUDE-CODE-site-rosso.md
