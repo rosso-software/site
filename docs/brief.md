@@ -58,7 +58,7 @@ Versões exatas e justificativas: `CLAUDE.md` (tabela de stack) e `docs/decision
 
 ## 4. Estrutura do site
 
-Página única (`/`) + página de privacidade (`/privacidade`). Seções com âncoras em pt-BR: `#servicos`, `#portfolio`, `#como-funciona`, `#precos`, `#stack`, `#faq`, `#contato`.
+Página única (`/`) + página de privacidade (`/privacidade`). Seções com âncoras em pt-BR: `#servicos`, `#portfolio`, `#como-funciona`, `#precos`, `#faq`, `#contato`. Numeração e âncoras centralizadas em `src/data/sections.ts`.
 
 ### Header (fixo)
 - Logo à esquerda.
@@ -112,11 +112,11 @@ Linha do tempo com quatro etapas: 1. Conversa e briefing · 2. Design e aprovaç
 
 - **Landing Page** em destaque: borda carmim + etiqueta "Mais procurado".
 - Botão **"Quero esse"** em cada card: abre o WhatsApp com a mensagem "Olá! Vim pelo site e tenho interesse no plano {nome do plano}."
+- **Sistema Padrão** (produto ainda em preparação): botão "Consultar disponibilidade", com a mensagem "Olá! Vim pelo site e quero saber sobre o Sistema Padrão (agendamento/financeiro)." Configurável por plano em `pricing.ts` (`ctaLabel`, `ctaMessage`); sem esses campos, volta ao padrão.
 
-### 05 · Stack
-Faixa em marquee infinito com ícones monocromáticos (cinza → carmim no hover): React, Node.js, TypeScript, PostgreSQL, Prisma, Astro, Tailwind, GSAP, n8n, Cloudflare, DigitalOcean. Ícones de `simple-icons` (CC0). Se faltar algum, usar o SVG do press kit oficial e registrar a fonte no README.
+> **Seção Stack removida** no Sprint 2 (ADR-016): o público do site são clientes, que não conhecem as ferramentas. A stack aparece no README e no GitHub.
 
-### 06 · Perguntas frequentes
+### 05 · Perguntas frequentes
 Accordion acessível (shadcn/Radix). Perguntas (respostas propostas no Sprint 2 para revisão):
 - O domínio e a hospedagem estão inclusos?
 - O que a mensalidade cobre?
@@ -125,7 +125,7 @@ Accordion acessível (shadcn/Radix). Perguntas (respostas propostas no Sprint 2 
 - O site funciona bem no celular?
 - Como funciona o pagamento? (Pix, boleto ou cartão, pelo Asaas)
 
-### 07 · Contato
+### 06 · Contato
 - **Título (escolhido):** "Tem um projeto em mente? Bora conversar."
 - Dois caminhos lado a lado:
   1. **WhatsApp:** botão grande e destacado (canal principal).
@@ -156,7 +156,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 - **Por seção:** `useGSAP(() => { const mm = gsap.matchMedia(); … }, { scope: ref })`. O contexto reverte tudo no unmount.
 - **Acessibilidade:** com `prefers-reduced-motion: reduce`, sem Lenis e sem animações de scroll; tudo visível direto.
 - **Sem flash no pré-render:** um script inline no `<head>` adiciona `.js-motion` ao `<html>` só quando há JS e o movimento é permitido. O CSS esconde o estado inicial (ex.: traço do símbolo) apenas sob essa classe.
-- **Performance:** só `transform` e `opacity` (exceção: `stroke-dashoffset` do hero, ADR-009). Marquee em CSS puro.
+- **Performance:** só `transform` e `opacity` (exceção: `stroke-dashoffset` do hero, ADR-009).
 - **Elegância:** reveals sutis (fade + leve translate), entre 0,6 e 1s. Movimento a serviço do conteúdo.
 - **Mobile:** `gsap.matchMedia` simplifica as animações em telas pequenas (sem pin no portfólio).
 
@@ -174,7 +174,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 ├─ CLAUDE.md  README.md
 ├─ docs/ brief.md  decisions.md  sprints/sprint-1..5.md
 ├─ index.html  privacidade.html
-├─ vite.config.ts  wrangler.jsonc  worker-configuration.d.ts
+├─ vite.config.ts  imagetools.config.ts  wrangler.jsonc  worker-configuration.d.ts
 ├─ tsconfig.json  tsconfig.app.json  tsconfig.worker.json  tsconfig.node.json
 ├─ eslint.config.js  .prettierrc  .prettierignore  components.json  vitest.config.ts
 ├─ scripts/ prerender.ts
@@ -189,10 +189,10 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 │  │  ├─ layout/ PageShell  Header  MobileMenu  Footer  SkipLink
 │  │  ├─ brand/ RossoSymbol  Logo  symbolPaths
 │  │  ├─ ui/ Button  Badge  Tag  SectionHeading  Container  accordion  dialog
-│  │  ├─ hero/ services/ portfolio/ process/ pricing/ stack/ faq/ contact/
+│  │  ├─ hero/ services/ portfolio/ process/ pricing/ faq/ contact/
 │  ├─ hooks/ usePrefersReducedMotion  useScrolled  useInView  useSmoothScroll
 │  ├─ providers/ SmoothScrollProvider.tsx  smoothScrollContext.ts
-│  ├─ data/ site  hero  services  projects  process  pricing  stack  faq
+│  ├─ data/ site  sections  hero  services  projects  process  pricing  faq  contact
 │  ├─ lib/ animation/{gsap,lenis,presets}  contact/schema  whatsapp  format  env  cn  mount
 │  ├─ assets/ brand/  projects/
 │  └─ styles/global.css
@@ -238,7 +238,7 @@ PUBLIC_WHATSAPP_NUMBER=55XXXXXXXXXXX   # só números, com DDI 55 + DDD
 
 1. **Base:** setup, tokens, fontes, layout, header/footer, logo, favicons provisórios, GSAP + Lenis, Worker stub, spike de pré-render, deploy inicial.
 2. **Conteúdo:** todas as seções com conteúdo e responsividade, sem animações complexas.
-3. **Animações:** símbolo do hero, reveals, portfólio horizontal fixado, timeline, marquee.
+3. **Animações:** símbolo do hero, reveals, portfólio horizontal fixado, timeline.
 4. **Contato:** formulário, Worker `/api/contact`, Resend, Turnstile, feedback, privacidade, 404.
 5. **Polimento:** SEO, OG/favicons finais, Lighthouse, mobile, acessibilidade, README, domínio.
 

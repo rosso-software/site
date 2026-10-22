@@ -30,7 +30,7 @@ Regra de versões: usar sempre a **versão estável mais recente compatível ent
 | Plugin React | @vitejs/plugin-react | 6.1.x |
 | Linguagem | TypeScript (`strict`) | 6.0.x (o 7.x ainda não é suportado pelo typescript-eslint, ver ADR-002) |
 | Estilo | Tailwind CSS v4 + @tailwindcss/vite | 4.3.x |
-| Componentes | shadcn (Radix Dialog; Accordion no Sprint 2) via pacote `radix-ui`, clsx, tailwind-merge | radix-ui 1.8.x · clsx 2.1.x · tailwind-merge 3.7.x |
+| Componentes | shadcn (Radix Dialog e Accordion) via pacote `radix-ui`, clsx, tailwind-merge | radix-ui 1.8.x · clsx 2.1.x · tailwind-merge 3.7.x |
 | Animação | gsap + @gsap/react (`useGSAP`) | 3.15.x / 2.1.x |
 | Scroll suave | lenis | 1.3.x |
 | Validação | zod | 4.6.x (Sprint 4) |
@@ -38,9 +38,8 @@ Regra de versões: usar sempre a **versão estável mais recente compatível ent
 | Anti-spam | Cloudflare Turnstile + honeypot | — |
 | Backend / deploy | Cloudflare Workers + static assets, via @cloudflare/vite-plugin e wrangler | 1.64.x / 4.151.x |
 | Pré-render | script próprio pós-build (`scripts/prerender.ts`, `renderToString`) | — (ADR-004, plano B) |
-| Imagens | vite-imagetools (AVIF/WebP + `<picture>`) | 12.x (Sprint 2) |
+| Imagens | vite-imagetools (AVIF/WebP + `<picture>`; usa o sharp) | 12.0.x (config em `imagetools.config.ts`) |
 | Fontes | @fontsource/outfit, @fontsource-variable/inter | 5.3.x |
-| Ícones da stack | simple-icons (CC0) | 16.x (Sprint 2) |
 | Testes | vitest | 5.x (Sprint 4) |
 | Lint / formatação | ESLint 10 (typescript-eslint, react-hooks, react-refresh, jsx-a11y-x) + Prettier (plugin Tailwind) | eslint 10.13 · typescript-eslint 8.72 · prettier 3.9 |
 
@@ -65,16 +64,17 @@ Se algum comando mudar, atualize esta tabela.
 
 ```
 ├─ index.html  privacidade.html   # entries do Vite; meta tags/OG/JSON-LD estáticos
+├─ imagetools.config.ts           # variantes das imagens (?project), usada no build e no pré-render
 ├─ worker/                        # Worker da Cloudflare: /api/* (health; contact no Sprint 4)
 ├─ scripts/prerender.ts           # pré-render pós-build (ADR-004)
 ├─ public/                        # favicons, OG, robots, sitemap, 404 (arquivos estáticos)
 ├─ src/
 │  ├─ main.tsx  prerender.tsx  App.tsx   # prerender.tsx só roda no build (Node)
 │  ├─ privacy/                    # entry da página /privacidade
-│  ├─ components/<seção>/         # um diretório por seção (hero, services, portfolio…)
+│  ├─ components/<seção>/         # um diretório por seção (hero, services, portfolio, process, pricing, faq, contact)
 │  ├─ components/{layout,brand,ui}/
 │  ├─ hooks/  providers/
-│  ├─ data/                       # conteúdo editável: site, services, projects, pricing, faq…
+│  ├─ data/                       # conteúdo editável: sections (numeração/âncoras), site, hero, services, projects, process, pricing, faq, contact
 │  ├─ lib/                        # animation/, contact/, whatsapp, format, env, cn, mount
 │  ├─ assets/                     # brand/ (SVGs), projects/ (imagens)
 │  └─ styles/global.css           # Tailwind + @theme (tokens)

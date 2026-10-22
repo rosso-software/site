@@ -12,13 +12,14 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 006 | Repositório público, sem LICENSE | Aceita |
 | 007 | Hospedagem: Cloudflare Workers | Aceita |
 | 008 | Formulário: Resend + Turnstile + honeypot | Aceita |
-| 009 | Animações: GSAP/useGSAP + Lenis, marquee em CSS | Aceita |
+| 009 | Animações: GSAP/useGSAP + Lenis, marquee em CSS | Aceita (marquee removido, ADR-016) |
 | 010 | Componentes: shadcn/Radix e 21st.dev caso a caso | Aceita |
 | 011 | Contraste: carmim claro para texto pequeno | Aceita |
 | 012 | Favicons e OG exportados do Figma | Aceita |
 | 013 | Imagens com vite-imagetools | Aceita |
 | 014 | Variáveis de ambiente com prefixo `PUBLIC_` | Aceita |
 | 015 | Fluxo Git: commits pelo usuário, sprints em branch + PR | Aceita |
+| 016 | Seção Stack removida | Aceita |
 
 ---
 
@@ -43,7 +44,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Decisão.** Sempre que um documento citar uma versão, usar a **estável mais recente compatível entre si**. As versões ficam na tabela do `CLAUDE.md`, e as diferenças de API em relação ao briefing são registradas abaixo.
 
-**Versões-alvo (npm, 2026-10-20):** vite 8.3 · react 19.3 · @vitejs/plugin-react 6.1 · tailwindcss 4.3 · @cloudflare/vite-plugin 1.64 · wrangler 4.151 · gsap 3.15 · @gsap/react 2.1 · lenis 1.3 · zod 4.6 · resend 6.x · vite-prerender-plugin 0.5 · vite-imagetools 12 · vitest 5 · simple-icons 16.
+**Versões-alvo (npm, 2026-10-20):** vite 8.3 · react 19.3 · @vitejs/plugin-react 6.1 · tailwindcss 4.3 · @cloudflare/vite-plugin 1.64 · wrangler 4.151 · gsap 3.15 · @gsap/react 2.1 · lenis 1.3 · zod 4.6 · resend 6.x · vite-prerender-plugin 0.5 · vite-imagetools 12 · vitest 5 · simple-icons 16 (não instalado: a seção Stack foi removida, ADR-016).
 
 **Diferenças de API conhecidas (confirmar na instalação):**
 - **Tailwind v4:** configuração em CSS (`@import "tailwindcss"` + `@theme`), sem `tailwind.config.js`. Integração pelo `@tailwindcss/vite`.
@@ -141,7 +142,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 ## ADR-009 — Animações: GSAP/useGSAP + Lenis, marquee em CSS
 **Data:** 2026-10-20 · **Status:** Aceita
 
-**Decisão.** GSAP + ScrollTrigger via `@gsap/react` (`useGSAP` com `scope`, cleanup automático, seguro no StrictMode) e `gsap.matchMedia` para desktop/mobile/reduced motion. Lenis num `SmoothScrollProvider`, sincronizado com o ScrollTrigger. Marquee da stack em CSS (`@keyframes` com `translateX`), sem JS.
+**Decisão.** GSAP + ScrollTrigger via `@gsap/react` (`useGSAP` com `scope`, cleanup automático, seguro no StrictMode) e `gsap.matchMedia` para desktop/mobile/reduced motion. Lenis num `SmoothScrollProvider`, sincronizado com o ScrollTrigger. Marquee da stack em CSS (`@keyframes` com `translateX`), sem JS. *(Sem efeito desde o ADR-016: a seção Stack foi removida.)*
 
 **Alternativas.** **Motion (Framer Motion):** ótimo para microinterações, mas limitado em scrollytelling (pin, scrub, timelines). Pode ficar só dentro de um componente do 21st.dev que dependa dele. **ScrollSmoother (GSAP):** exige uma estrutura de wrapper mais invasiva.
 
@@ -151,6 +152,10 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 **Data:** 2026-10-20 · **Status:** Aceita
 
 **Decisão.** shadcn (código copiado para `src/components/ui/`, MIT) com Radix **Accordion** (FAQ) e **Dialog** (menu mobile), pela acessibilidade pronta (teclado, ARIA, foco). Componentes do 21st.dev só quando trazem ganho real, com a licença conferida antes. Todo componente de terceiro entra na seção "Créditos" do README, com origem, autor e licença.
+
+**Sprint 2 (2026-10-22).**
+- `accordion.tsx` escrito à mão a partir do código do shadcn (o CLI teve problemas no Sprint 1, ADR-002), com ícone inline (sem lucide). A animação de abrir/fechar do shadcn foi **retirada** porque anima `height` (regra: só `transform`/`opacity`); o conteúdo só faz `fade-in`.
+- **21st.dev avaliado e não usado:** cards, timeline e accordion são simples com Tailwind + Radix, e vários componentes de lá dependem do Motion, que seria uma segunda biblioteca de animação ao lado do GSAP.
 
 ## ADR-011 — Contraste: carmim claro para texto pequeno
 **Data:** 2026-10-20 · **Status:** Aceita
@@ -176,6 +181,13 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Alternativas.** Converter manualmente com sharp (passo extra e fácil de esquecer); CDN de imagens (dependência externa desnecessária).
 
+**Implementação (Sprint 2, 2026-10-22).**
+- `imagetools.config.ts` (raiz) exporta `projectImagetools()`, com `defaultDirectives`: um import com `?project` vira `w=480;800;1200&format=avif;webp&as=picture`. Larguras e formatos ficam num lugar só; `src/vite-env.d.ts` tipa `*?project` como `Picture`.
+- O mesmo plugin entra no `vite.config.ts` **e** no build SSR do `scripts/prerender.ts`, que também importa as imagens. Com opções idênticas, os nomes com hash são os mesmos nos dois builds.
+- O pré-render passou a conferir que **toda** URL `/assets/…` do HTML renderizado (imagens e preloads de fonte) existe em `dist/client`; se o hash divergir, o build falha em vez de publicar imagem quebrada.
+- `ProjectImage` monta o `<picture>` (AVIF e WebP em `<source>`, `<img>` WebP 1200w com `width`/`height`, `loading="lazy"`, `decoding="async"`).
+- O sharp já vinha instalado pelo `miniflare` (wrangler), então o `allowScripts` do npm 11 não precisou de mudança.
+
 ## ADR-014 — Variáveis de ambiente com prefixo `PUBLIC_`
 **Data:** 2026-10-20 · **Status:** Aceita
 
@@ -190,3 +202,14 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - O **usuário executa** os commits. O Claude mostra os comandos `git add` (arquivos explícitos) e `git commit` por grupo. Mensagens curtas (`feat: adiciona seção de preços`), sem trailer `Co-Authored-By`.
 - **Sprint 1:** commits direto na `main` (bootstrap do repositório e primeiro deploy). Primeiro push: `git push -u origin main`.
 - **Sprints 2–5:** uma branch por sprint (`sprint-2/conteudo`, …) e um Pull Request para a `main`, com o contexto longo na descrição do PR. O Workers Builds gera uma URL de preview por branch, e o merge publica em produção.
+
+## ADR-016 — Seção Stack removida
+**Data:** 2026-10-22 · **Status:** Aceita
+
+**Contexto.** O briefing previa uma seção "05 · Stack" com uma faixa de logos das tecnologias (React, Node.js, PostgreSQL…) em marquee. O público do site são **clientes**, pequenas empresas que não conhecem essas ferramentas. Para recrutadores, a stack já aparece no README e no próprio repositório do GitHub.
+
+**Decisão.** Remover a seção Stack inteira: sem `simple-icons`, sem `stack.ts` e sem marquee. A home fica com seis seções numeradas: 01 Serviços, 02 Portfólio, 03 Como funciona, 04 Preços, 05 Perguntas frequentes, 06 Contato (numeração e âncoras em `src/data/sections.ts`).
+
+**Alternativas.** **Manter a faixa de logos como prova técnica:** descartada porque não comunica valor ao cliente final (logos que ele não reconhece) e alonga a página antes do contato.
+
+**Consequências.** Uma dependência a menos e um bloco a menos para animar no Sprint 3 (tarefa do marquee removida). As tecnologias de cada projeto continuam visíveis nas tags dos cards do portfólio.
