@@ -110,6 +110,11 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - `prefers-reduced-motion: reduce` → sem Lenis, sem animações de scroll, conteúdo visível direto.
 - Anime só `transform` e `opacity`. Única exceção documentada: `stroke-dashoffset` no desenho do símbolo do hero (ADR-009).
 - Reveals sutis (fade + leve translate), entre 0,6 e 1s. Mobile simplificado via `gsap.matchMedia`.
+- **Reveal de scroll:** marque o elemento com `data-reveal`. Toda `ui/Section` já chama `useReveal` (cascata automática via `ScrollTrigger.batch`). Fora de `Section`, chame `useReveal(ref)`.
+- **Gate de movimento** (`lib/animation/motionGate.ts`, ADR-009): o estado inicial escondido vem do CSS sob `.js-motion` (`global.css`), nunca do render. Entradas usam `gsap.fromTo` e só rodam se `isMotionGateActive()`. Seletor novo escondido pelo gate → adicionar no `global.css`.
+- O h1 do hero nunca começa escondido (é o LCP).
+- Use as condições de `presets.ts` (`MEDIA`, `MOTION_CONDITIONS`). Animação que não muda entre desktop e mobile usa só `MEDIA.motionOk`, para o resize não repeti-la.
+- Animações de componentes Radix (menu, accordion) ficam em CSS (`@keyframes` no `@theme`), com `motion-reduce:animate-none`.
 
 ## Regras de conteúdo
 
@@ -138,6 +143,12 @@ O repositório é **público**. Regras obrigatórias:
 - Não pedir que o usuário cole segredos no chat.
 - O Worker nunca devolve detalhes de erro internos ao cliente (só mensagem genérica; detalhes vão para o log).
 - DNS: o domínio tem registros de **Email Routing** (MX/SPF) e do **Resend** (`send`, DKIM, `_dmarc`). **Nunca remova nem altere** esses registros. Só adicione o que o Worker precisar.
+
+## Ideias futuras
+
+Fora do escopo atual; só entram com decisão do titular.
+
+- **Símbolo RS em 3D (three.js):** Sprint 6 opcional, pós-lançamento. Contorno do símbolo em 3D, carregado sob demanda (lazy) só no desktop e só quando visível, com orçamento de performance definido antes. Hoje está descartado pelo peso (~150 KB gzip) e pela identidade 2D (ADR-017).
 
 ## Licença
 

@@ -20,6 +20,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 014 | Variáveis de ambiente com prefixo `PUBLIC_` | Aceita |
 | 015 | Fluxo Git: commits pelo usuário, sprints em branch + PR | Aceita |
 | 016 | Seção Stack removida | Aceita |
+| 017 | three.js fora do site por enquanto | Aceita |
 
 ---
 
@@ -148,6 +149,19 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Exceção à regra "só transform/opacity":** o desenho do símbolo do hero anima `stroke-dashoffset`. É exigência do briefing, roda uma vez no carregamento e é barato (dois paths).
 
+**Sprint 3a (2026-10-23).**
+- **Duração do desenho acima de 1s:** 1,2s por letra, com o `s` começando na metade do `r` (≈ 1,8s no total). É a animação de assinatura da marca, roda uma vez no carregamento e não bloqueia nada: o h1 já está visível e os CTAs entram aos 0,3s, em paralelo. Com 1s no total, o traço ficava apressado.
+- **h1 do hero sem reveal (decisão do titular):** o h1 é o elemento de LCP. Escondê-lo até o JS hidratar atrasaria o LCP para depois do download do bundle (~147 KB gzip), contra a meta de Lighthouse mobile 90+. Só subtítulo, CTAs e "Role para explorar" (`data-hero-reveal`) entram em sequência. Verificado: LCP = `h1#hero-titulo`.
+- **Gate de movimento (`lib/animation/motionGate.ts`):**
+  - **Estado inicial:** o script inline do `<head>` põe `.js-motion` no `<html>`, e o `global.css` esconde `[data-reveal]`, `[data-hero-reveal]` e os paths do símbolo só sob essa classe **e** `prefers-reduced-motion: no-preference`. Ativar o reduced motion depois do load mostra tudo só pelo CSS.
+  - **Entradas com `fromTo`:** um `from` leria o `opacity: 0` do CSS como valor final.
+- **Rede de segurança:**
+  - O mesmo script remove `.js-motion` após 4s se o app não marcou `data-motion-ready` (`markMotionReady()` no `mountPage`, antes de hidratar). Se o JS falhar ou demorar demais, o conteúdo aparece sem animação.
+  - Hero e `useReveal` consultam `isMotionGateActive()` antes de animar entradas: com a classe já removida, o conteúdo está visível, e animar a partir de `opacity: 0` faria piscar (some e reaparece).
+- **Condições do `gsap.matchMedia`:** a intro do hero e os reveals dependem só de `MEDIA.motionOk`, porque o `matchMedia` reverte e repete uma animação quando qualquer query da condição muda (cruzar 1024px faria tudo sumir e entrar de novo). O parallax tem a sua condição (`motionOk and desktop`). `MEDIA.desktop` passou de 768px para 1024px (o `lg`, onde o hero e o portfólio mudam de layout).
+- **Header:** o fundo é uma camada própria (`surface/80` + `backdrop-blur-md` + borda) que só transiciona `opacity`, em CSS, porque depende de estado (`useScrolled`) e não de scrub. **Alternativa já combinada** se o teste no Android travar: tirar o `backdrop-blur` no mobile e usar fundo sólido com opacidade (`bg-surface/95`, blur só a partir de `lg`).
+- **Menu mobile em CSS, não em `useGSAP`:** o Radix Dialog espera o `animationend` para desmontar o conteúdo, então painel, itens (stagger por `animation-delay`) e o ícone ≡ ↔ X (`translate`/`rotate` das linhas, `MenuIcon`) usam `@keyframes`/transições do `@theme`, todos com `motion-reduce`. O GSAP fica com o que depende do scroll.
+
 ## ADR-010 — Componentes: shadcn/Radix e 21st.dev caso a caso
 **Data:** 2026-10-20 · **Status:** Aceita
 
@@ -213,3 +227,20 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 **Alternativas.** **Manter a faixa de logos como prova técnica:** descartada porque não comunica valor ao cliente final (logos que ele não reconhece) e alonga a página antes do contato.
 
 **Consequências.** Uma dependência a menos e um bloco a menos para animar no Sprint 3 (tarefa do marquee removida). As tecnologias de cada projeto continuam visíveis nas tags dos cards do portfólio.
+
+## ADR-017 — three.js fora do site por enquanto
+**Data:** 2026-10-23 · **Status:** Aceita
+
+**Contexto.** Surgiu a ideia de usar three.js (WebGL) para um efeito 3D no site, como reforço da prova de qualidade visual.
+
+**Decisão.** **Não usar three.js agora.** Motivos:
+- **Peso:** a biblioteca soma ~150 KB gzip, o que dobraria o JS inicial (hoje ~147 KB gzip) e é incompatível com a meta de Lighthouse mobile 90+.
+- **Identidade:** a marca é minimalista e 2D (preto + carmim, sem 3D, brief §3).
+- **Destaque do hero:** o desenho do símbolo já cumpre esse papel (ADR-009).
+
+**Alternativa considerada para o futuro.** Um **Sprint 6 opcional, pós-lançamento**, com o símbolo RS em 3D (contorno), com estas condições:
+- **lazy-load** só no desktop e só quando o elemento estiver visível;
+- **orçamento de performance** definido antes (peso máximo de JS, impacto no LCP/TBT medido no Lighthouse);
+- fallback para o símbolo 2D atual.
+
+**Consequências.** Nenhuma dependência nova. A ideia fica registrada em "Ideias futuras" no `CLAUDE.md`.

@@ -71,7 +71,7 @@ Página única (`/`) + página de privacidade (`/privacidade`). Seções com ân
 - **Título (escolhido):** "Do primeiro clique ao pedido fechado: sites e sistemas feitos para vender."
 - **Subtítulo:** "Landing pages com animação, sistemas sob medida e suporte contínuo, do briefing à manutenção."
 - **CTAs:** "Chamar no WhatsApp" (principal, carmim) e "Ver portfólio" (secundário, outline, âncora `#portfolio`).
-- **Animação:** o símbolo vazado é **desenhado** ao carregar (`getTotalLength()` + `stroke-dasharray`/`stroke-dashoffset` com GSAP) e depois reage ao scroll com um parallax leve.
+- **Animação:** o símbolo vazado é **desenhado** ao carregar (`getTotalLength()` + `stroke-dasharray`/`stroke-dashoffset` com GSAP) e depois reage ao scroll com um parallax leve (desktop). Subtítulo, CTAs e o indicador entram em sequência. O h1 aparece desde o primeiro paint, por ser o elemento de LCP (ADR-009).
 - Indicador "Role para explorar" no rodapé do hero.
 
 ### 01 · Serviços
@@ -155,7 +155,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 - **Inicialização centralizada:** `src/lib/animation/gsap.ts` registra `ScrollTrigger` e `useGSAP`; `src/lib/animation/lenis.ts` (`createLenis`) cria o Lenis e o sincroniza com o ScrollTrigger, e o `SmoothScrollProvider` controla o ciclo de vida (`lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add(t => lenis.raf(t * 1000))`, `gsap.ticker.lagSmoothing(0)`).
 - **Por seção:** `useGSAP(() => { const mm = gsap.matchMedia(); … }, { scope: ref })`. O contexto reverte tudo no unmount.
 - **Acessibilidade:** com `prefers-reduced-motion: reduce`, sem Lenis e sem animações de scroll; tudo visível direto.
-- **Sem flash no pré-render:** um script inline no `<head>` adiciona `.js-motion` ao `<html>` só quando há JS e o movimento é permitido. O CSS esconde o estado inicial (ex.: traço do símbolo) apenas sob essa classe.
+- **Sem flash no pré-render:** um script inline no `<head>` adiciona `.js-motion` ao `<html>` só quando há JS e o movimento é permitido. O CSS esconde o estado inicial (ex.: traço do símbolo) apenas sob essa classe. Rede de segurança: se o app não sinalizar que rodou em 4s, a classe sai e o conteúdo aparece sem animação (`lib/animation/motionGate.ts`, ADR-009).
 - **Performance:** só `transform` e `opacity` (exceção: `stroke-dashoffset` do hero, ADR-009).
 - **Elegância:** reveals sutis (fade + leve translate), entre 0,6 e 1s. Movimento a serviço do conteúdo.
 - **Mobile:** `gsap.matchMedia` simplifica as animações em telas pequenas (sem pin no portfólio).
@@ -190,10 +190,10 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 │  │  ├─ brand/ RossoSymbol  Logo  symbolPaths
 │  │  ├─ ui/ Button  Badge  Tag  SectionHeading  Container  accordion  dialog
 │  │  ├─ hero/ services/ portfolio/ process/ pricing/ faq/ contact/
-│  ├─ hooks/ usePrefersReducedMotion  useScrolled  useInView  useSmoothScroll
+│  ├─ hooks/ usePrefersReducedMotion  useScrolled  useReveal  useSmoothScroll
 │  ├─ providers/ SmoothScrollProvider.tsx  smoothScrollContext.ts
 │  ├─ data/ site  sections  hero  services  projects  process  pricing  faq  contact
-│  ├─ lib/ animation/{gsap,lenis,presets}  contact/schema  whatsapp  format  env  cn  mount
+│  ├─ lib/ animation/{gsap,lenis,presets,motionGate}  contact/schema  whatsapp  format  env  cn  mount
 │  ├─ assets/ brand/  projects/
 │  └─ styles/global.css
 └─ tests/ whatsapp  format  contact-schema  contact-email
