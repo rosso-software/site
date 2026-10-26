@@ -6,10 +6,17 @@
     <meta name="theme-color" content="#000000" />
     <meta name="color-scheme" content="dark" />
     <!-- Marks motion-enabled visits before first paint, so animated elements can
-         start hidden without flashing (only when JS runs and motion is allowed). -->
+         start hidden without flashing (only when JS runs and motion is allowed).
+         Safety net: if the app has not set data-motion-ready within 4s (JS failed
+         or is too slow), the class goes away and the content shows unanimated.
+         See src/lib/animation/motionGate.ts. -->
     <script>
       if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
-        document.documentElement.classList.add('js-motion')
+        var root = document.documentElement
+        root.classList.add('js-motion')
+        setTimeout(function () {
+          if (!root.hasAttribute('data-motion-ready')) root.classList.remove('js-motion')
+        }, 4000)
       }
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

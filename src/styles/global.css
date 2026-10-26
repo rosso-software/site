@@ -78,6 +78,26 @@
       transform: translateY(-0.5rem);
     }
   }
+
+  /* Mobile menu links, staggered with `animation-delay`. */
+  --animate-menu-item-in: menu-item-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes menu-item-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  /* Close icon: from the two-line position to its X (the target is its own static style). */
+  --animate-menu-icon-in: menu-icon-in 300ms ease-out both;
+
+  @keyframes menu-icon-in {
+    from {
+      translate: 0 0;
+      rotate: 0deg;
+    }
+  }
 }
 
 @layer base {
@@ -108,5 +128,17 @@
   /* Anchored sections stop below the fixed header (Lenis, native scroll and no-JS). */
   [id] {
     scroll-margin-top: var(--spacing-header);
+  }
+
+  /*
+   * Motion gate (src/lib/animation/motionGate.ts): initial states of entrance
+   * animations, hidden before first paint and only when JS runs (`.js-motion`).
+   * Inside the media query, so turning reduced motion on later shows everything.
+   * The hero symbol paths stay hidden until JS measures them for the draw.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .js-motion :is([data-reveal], [data-hero-reveal], [data-hero-symbol] path) {
+      opacity: 0;
+    }
   }
 }
