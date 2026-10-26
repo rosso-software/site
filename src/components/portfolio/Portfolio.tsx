@@ -17,7 +17,7 @@ export function Portfolio() {
           className="grid gap-6 sm:grid-cols-2 lg:flex lg:snap-x lg:snap-mandatory lg:gap-8 lg:overflow-x-auto lg:pb-6"
         >
           {projects.map((project) => (
-            <li key={project.slug} className="lg:w-[34rem] lg:shrink-0 lg:snap-start">
+            <li key={project.slug} data-reveal className="lg:w-[34rem] lg:shrink-0 lg:snap-start">
               <ProjectCard project={project} />
             </li>
           ))}

@@ -16,7 +16,7 @@ export function Process() {
 
         <ol className="space-y-12">
           {processSteps.map((step, index) => (
-            <li key={step.title} className="relative flex gap-6 sm:gap-8">
+            <li key={step.title} data-reveal className="relative flex gap-6 sm:gap-8">
               <span
                 aria-hidden="true"
                 className="relative flex size-10 shrink-0 items-center justify-center rounded-full border border-brand bg-bg font-display text-sm text-brand-light"

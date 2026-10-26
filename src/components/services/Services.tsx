@@ -9,7 +9,7 @@ export function Services() {
     <Section section={sections.services}>
       <ul className="grid gap-5 md:grid-cols-3">
         {services.map((service, index) => (
-          <li key={service.id}>
+          <li key={service.id} data-reveal>
             <ServiceCard service={service} index={index + 1} />
           </li>
         ))}
