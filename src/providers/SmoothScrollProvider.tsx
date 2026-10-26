@@ -2,6 +2,7 @@ import type Lenis from 'lenis'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 
 import { usePrefersReducedMotion } from '@/hooks/usePrefersReducedMotion'
+import { ScrollTrigger } from '@/lib/animation/gsap'
 import { createLenis } from '@/lib/animation/lenis'
 import { SmoothScrollContext, type SmoothScrollApi } from '@/providers/smoothScrollContext'
 
@@ -27,6 +28,22 @@ export function SmoothScrollProvider({ children }: Props) {
       lenisRef.current = null
     }
   }, [reducedMotion])
+
+  // Trigger positions are measured on mount; web fonts and late images can
+  // still shift the layout, so measure again once both have loaded.
+  useEffect(() => {
+    let active = true
+    const refresh = () => {
+      if (active) ScrollTrigger.refresh()
+    }
+    void document.fonts.ready.then(refresh)
+    if (document.readyState === 'complete') refresh()
+    else window.addEventListener('load', refresh, { once: true })
+    return () => {
+      active = false
+      window.removeEventListener('load', refresh)
+    }
+  }, [])
 
   const api = useMemo<SmoothScrollApi>(
     () => ({
