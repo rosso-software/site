@@ -8,18 +8,23 @@ import { useSectionLinkHandler } from '@/hooks/useSmoothScroll'
 import { cn } from '@/lib/cn'
 import { buildWhatsAppUrl } from '@/lib/whatsapp'
 
-/** Fixed site header. Gains a translucent, blurred background once the page scrolls. */
+/**
+ * Fixed site header. Once the page scrolls, a translucent, blurred background
+ * fades in. It is a separate layer so only its `opacity` animates.
+ */
 export function Header() {
   const scrolled = useScrolled()
   const handleSectionClick = useSectionLinkHandler()
 
   return (
-    <header
-      className={cn(
-        'fixed inset-x-0 top-0 z-40 h-header border-b transition-colors duration-300',
-        scrolled ? 'border-border bg-surface/80 backdrop-blur-md' : 'border-transparent',
-      )}
-    >
+    <header className="fixed inset-x-0 top-0 z-40 h-header">
+      <div
+        aria-hidden="true"
+        className={cn(
+          'absolute inset-0 -z-10 border-b border-border bg-surface/80 backdrop-blur-md transition-opacity duration-300 motion-reduce:transition-none',
+          scrolled ? 'opacity-100' : 'opacity-0',
+        )}
+      />
       <Container className="flex h-full items-center justify-between gap-6">
         <Logo />
 
