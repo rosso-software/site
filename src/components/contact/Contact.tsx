@@ -14,7 +14,10 @@ export function Contact() {
   return (
     <Section section={sections.contact}>
       <div className="grid gap-6 lg:grid-cols-2 lg:gap-8">
-        <div className="flex flex-col gap-8 rounded-2xl border border-brand bg-surface p-6 sm:p-10">
+        <div
+          data-reveal
+          className="flex flex-col gap-8 rounded-2xl border border-brand bg-surface p-6 sm:p-10"
+        >
           <p className="text-lg text-pretty text-muted">{contact.intro}</p>
           <div className="space-y-3">
             <h3 className="font-display text-2xl font-medium tracking-display sm:text-3xl">
@@ -43,7 +46,9 @@ export function Contact() {
           </p>
         </div>
 
-        <ContactFormSkeleton message={contact.formPlaceholder} />
+        <div data-reveal>
+          <ContactFormSkeleton message={contact.formPlaceholder} />
+        </div>
       </div>
     </Section>
   )
