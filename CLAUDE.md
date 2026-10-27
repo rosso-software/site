@@ -39,7 +39,7 @@ Regra de versões: usar sempre a **versão estável mais recente compatível ent
 | Backend / deploy | Cloudflare Workers + static assets, via @cloudflare/vite-plugin e wrangler | 1.64.x / 4.151.x |
 | Pré-render | script próprio pós-build (`scripts/prerender.ts`, `renderToString`) | — (ADR-004, plano B) |
 | Imagens | vite-imagetools (AVIF/WebP + `<picture>`; usa o sharp) | 12.0.x (config em `imagetools.config.ts`) |
-| Fontes | @fontsource/outfit, @fontsource-variable/inter | 5.3.x |
+| Fontes | @fontsource-variable/inter (eixo `opsz`: texto e títulos "Inter Display", itálico verdadeiro) · @fontsource/outfit (só o logo, peso 400) | 5.3.x (ADR-018) |
 | Testes | vitest | 5.x (Sprint 4) |
 | Lint / formatação | ESLint 10 (typescript-eslint, react-hooks, react-refresh, jsx-a11y-x) + Prettier (plugin Tailwind) | eslint 10.13 · typescript-eslint 8.72 · prettier 3.9 |
 
@@ -72,6 +72,7 @@ Se algum comando mudar, atualize esta tabela.
 │  ├─ main.tsx  prerender.tsx  App.tsx   # prerender.tsx só roda no build (Node)
 │  ├─ privacy/                    # entry da página /privacidade
 │  ├─ components/<seção>/         # um diretório por seção (hero, services, portfolio, process, pricing, faq, contact)
+│  ├─ components/intro/           # intro de marca (overlay da primeira visita, ADR-018)
 │  ├─ components/{layout,brand,ui}/
 │  ├─ hooks/  providers/
 │  ├─ data/                       # conteúdo editável: sections (numeração/âncoras), site, hero, services, projects, process, pricing, faq, contact
@@ -98,9 +99,11 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 
 - Fundo `#000`, superfícies `#0A0A0A` / `#111`, bordas `#1F1F1F`, texto `#FFF` / secundário `#A3A3A3`.
 - **Carmim `#9B111E`** (`brand`): símbolo, bordas, botões (texto branco por cima, 8,4:1) e elementos grandes/decorativos.
-- **Carmim claro `#E05561`** (`brand-light`): **só para texto pequeno** em carmim (números de seção, links, etiquetas), com 5,6:1 sobre `#000` e 5,1:1 sobre `#111`. Também é a cor do anel de foco. O `#9B111E` sobre preto dá só 2,5:1, então nunca deve ser usado em texto pequeno. Ver ADR-011.
+- **Carmim claro `#E05561`** (`brand-light`): **todo texto em carmim**: texto pequeno (números de seção, links, etiquetas) e o destaque em itálico do h1 (ADR-018), com 5,6:1 sobre `#000` e 5,1:1 sobre `#111`. Também é a cor do anel de foco. O `#9B111E` sobre preto dá só 2,5:1, então nunca deve ser usado em texto pequeno. Ver ADR-011.
 - **Nunca** fundo inteiro em carmim. Sem gradientes chamativos, sem 3D, sem sombras pesadas.
-- Títulos em Outfit (tracking levemente negativo), texto em Inter. Logo: símbolo vazado + "rosso software" em Outfit Regular, minúsculo.
+- Títulos em **Inter Display** (`font-display` = Inter variável com eixo `opsz`), tracking negativo (`tracking-display`; o h1 usa `tracking-hero`). Destaque do h1 em itálico `brand-light`. Texto em Inter.
+- **Outfit só no logo** (`font-logo`, peso 400): símbolo vazado + "rosso software" em Outfit Regular, minúsculo. Não use Outfit em mais nada.
+- Preload só das fontes acima da dobra (`fontPreloads` em `src/prerender.tsx`).
 
 ## Animações (regras)
 
@@ -108,11 +111,12 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - Links de seção (`/#id`) usam `useSectionLinkHandler`. O recuo do header fixo vem só do `scroll-margin-top` (global.css), que o Lenis e o scroll nativo respeitam: não passe `offset` manual.
 - Cada seção usa `useGSAP(() => {…}, { scope })` com `gsap.matchMedia()`. Nunca crie ScrollTriggers fora de um contexto do `useGSAP` (é o que garante o cleanup, inclusive no StrictMode).
 - `prefers-reduced-motion: reduce` → sem Lenis, sem animações de scroll, conteúdo visível direto.
-- Anime só `transform` e `opacity`. Única exceção documentada: `stroke-dashoffset` no desenho do símbolo do hero (ADR-009).
+- Anime só `transform` e `opacity`. Única exceção documentada: `stroke-dashoffset` no desenho do símbolo na intro de marca (ADR-009, ADR-018).
 - Reveals sutis (fade + leve translate), entre 0,6 e 1s. Mobile simplificado via `gsap.matchMedia`.
 - **Reveal de scroll:** marque o elemento com `data-reveal`. Toda `ui/Section` já chama `useReveal` (cascata automática via `ScrollTrigger.batch`). Fora de `Section`, chame `useReveal(ref)`.
 - **Gate de movimento** (`lib/animation/motionGate.ts`, ADR-009): o estado inicial escondido vem do CSS sob `.js-motion` (`global.css`), nunca do render. Entradas usam `gsap.fromTo` e só rodam se `isMotionGateActive()`. Seletor novo escondido pelo gate → adicionar no `global.css`.
 - O h1 do hero nunca começa escondido (é o LCP).
+- **Intro de marca** (`components/intro/IntroOverlay.tsx`, ADR-018): só existe sob `.js-motion.js-intro` (classe posta no `<head>` do `index.html` na primeira visita da sessão, sem hash). O site fica renderizado por baixo. Entradas que devem esperar a intro checam `isIntroPending()` e tocam em `onIntroReveal()` (ver `Hero`). Quem pausa o scroll (`stop()`) só retoma (`start()`) no próprio cleanup: um `start()` solto cancela o `stop()` da intro.
 - Use as condições de `presets.ts` (`MEDIA`, `MOTION_CONDITIONS`). Animação que não muda entre desktop e mobile usa só `MEDIA.motionOk`, para o resize não repeti-la.
 - Animações de componentes Radix (menu, accordion) ficam em CSS (`@keyframes` no `@theme`), com `motion-reduce:animate-none`.
 
