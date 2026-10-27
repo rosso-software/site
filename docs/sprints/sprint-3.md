@@ -61,14 +61,40 @@ Tudo elegante, performático, acessível (reduced motion) e com cleanup correto.
   - etapas do Como funciona.
 
 #### Hero
-- [x] Desenho dos dois paths de `RossoSymbol` (`pathRefs`): `getTotalLength()` → `strokeDasharray`/`strokeDashoffset` → 0. O `s` começa na metade do `r`, total ≈ 1,8s (`power2.inOut`); justificado no ADR-009.
-- [x] Sem flash: paths com `opacity: 0` pelo gate até o JS medir.
-- [x] Subtítulo, CTAs e hint (`data-hero-reveal`) em sequência; **h1 sem animação** (LCP).
-- [x] Parallax `yPercent` com scrub só no desktop.
+> **Revisão de 2026-10-25 (ADR-018):** o símbolo saiu do hero e virou uma intro de marca; o hero passou a ser tipográfico. O desenho e o parallax do símbolo no hero, feitos na primeira versão da 3a, ficam no commit `feat: anima símbolo no hero (versão inicial)` e foram desfeitos na revisão.
+
+- [x] Eyebrow, subtítulo, CTAs e hint (`data-hero-reveal`) em sequência; **h1 sem animação** (LCP).
 - [x] "Role para explorar":
   - pulso sutil no traço (`scaleX` + `opacity`, `yoyo`);
   - some nos primeiros 120px de rolagem;
   - três camadas, para os tweens não disputarem a mesma propriedade.
+- [x] Símbolo e parallax removidos do hero (o logo continua só no header).
+
+#### Intro de marca (`intro/IntroOverlay.tsx`)
+- [x] Overlay fixo `bg-bg` com o `RossoSymbol` centralizado, pré-renderizado e `aria-hidden`, sem elementos focáveis.
+- [x] Timeline (≤ 2,5s):
+  - desenho (`getTotalLength()`, 1,2s, o `s` começa antes do fim do `r`);
+  - pausa de 0,2s;
+  - desfazer o desenho (0,5s);
+  - cortina `yPercent: -100` (0,6s, `power3.inOut`);
+  - a entrada do hero começa enquanto a cortina sobe.
+- [x] O site fica renderizado por baixo desde o primeiro paint (h1 continua sendo o LCP).
+- [x] Só na primeira visita da sessão (`sessionStorage`, classe `js-intro` no `<head>`) e sem hash na URL.
+- [x] Pulável: clique, toque, roda do mouse ou qualquer tecla → `timeline.progress(1)`.
+- [x] Reduced motion e sem JS: sem intro. A rede de segurança de 4s também remove `js-intro`.
+- [x] Hidratação tardia (> 2s): pula direto para a cortina.
+- [x] Durante a intro: `lenis.stop()` (o provider lembra o `stop()` pedido antes de o Lenis existir) e `overflow: hidden`. No fim: `lenis.start()` + `ScrollTrigger.refresh()`. `scrollbar-gutter: stable` evita salto no layout.
+- [x] Cleanup correto no `useGSAP` (StrictMode).
+
+#### Tipografia
+- [x] Inter com eixo `opsz` (normal + itálico verdadeiro) em todos os títulos, via `--font-display`; Outfit só no logo (`--font-logo`, só o peso 400).
+- [x] h1 fluido (`clamp(3rem, 8vw, 7.5rem)`, `leading` 0,95, tracking −0,04em), quebrado em linhas no desktop; "pedido fechado" em itálico `brand-light`.
+- [x] Eyebrow "Rosso Software — sites, sistemas & automações", em caixa alta com tracking largo.
+- [x] Preload só das fontes acima da dobra (Inter opsz normal + italic, Outfit 400).
+
+#### Grade de fundo do hero (`hero/HeroGrid.tsx`)
+- [x] Linhas finas (1px, `border`, a cada 4rem), com máscara radial e opacidade discreta. Sem bitmap.
+- [x] Parallax leve no scroll; reação ao mouse só no desktop com ponteiro fino. Só `transform`; desligado com reduced motion.
 
 #### Header e menu
 - [x] Header: camada de fundo própria (`surface/80` + `backdrop-blur-md` + borda) com transição só de `opacity`.
@@ -82,24 +108,35 @@ Tudo elegante, performático, acessível (reduced motion) e com cleanup correto.
 - [x] StrictMode (dev): contagem de ScrollTriggers estável (42 no desktop, 41 no mobile, sem parallax) depois de resize 1440 → 390 → 1440 → 768 → 1440.
 - [x] Sem erros de hidratação nem avisos no console.
 - [x] Sem long tasks no carregamento (Chromium headless, desktop).
+- [x] **Verificação da intro (Playwright, Chromium e, se possível, WebKit com perfil de iPhone):**
+  - sem flash do conteúdo antes do overlay no primeiro paint;
+  - a intro não roda na segunda visita da sessão;
+  - tecla e clique/toque pulam a intro e liberam o scroll;
+  - reduced motion e JS desligado mostram o site direto.
+- [ ] **Lighthouse mobile com a intro ativa** (medido; a decisão sobre o preload do italic está pendente, ver Registro): o LCP não pode piorar significativamente contra o baseline. Se piorar, tentar nesta ordem e registrar os números de cada tentativa (Registro de execução e ADR-018):
+  1. tirar o Inter italic do preload (mantendo `font-display: swap`);
+  2. só então pular o desenho no mobile.
 - [ ] **Teste em dispositivo real (titular, Android):** abrir a URL de preview da branch no celular antes do merge e checar:
   - fluidez do `backdrop-blur` do header ao rolar;
   - fluidez do Lenis;
-  - desenho do símbolo.
+  - intro: desenho do símbolo, cortina, scroll liberado no final e pular por toque.
   
-  Se travar, a alternativa documentada (ADR-009) é desligar o `backdrop-blur` no mobile (fundo sólido com opacidade, ex.: `bg-surface/95 lg:backdrop-blur-md`).
+  Se o header travar, a alternativa documentada (ADR-009) é desligar o `backdrop-blur` no mobile (fundo sólido com opacidade, ex.: `bg-surface/95 lg:backdrop-blur-md`).
 
 #### Fechamento
 - [x] `npm run build` + `npm run lint` sem erros.
 - [x] Registro de execução, verificação de segredos, lista de commits.
 
 ### Critérios de aceite (3a)
-- [x] O símbolo é desenhado ao carregar, sem flash do símbolo completo antes.
-- [x] O h1 aparece no primeiro paint (é o LCP); subtítulo, CTAs e hint entram em sequência.
+- [x] Na primeira visita da sessão, a intro desenha o símbolo, desfaz o desenho e levanta a cortina em até 2,5s, sem flash do conteúdo antes; na segunda visita, o site aparece direto.
+- [x] A intro é pulável por clique, toque ou tecla, e o scroll fica liberado no fim.
+- [ ] O h1 está renderizado desde o primeiro paint (continua sendo o LCP, sem piora significativa no Lighthouse mobile; **pendente**, ver Registro); eyebrow, subtítulo, CTAs e hint entram em sequência.
+- [x] Títulos em Inter Display; "pedido fechado" em itálico carmim claro; Outfit só no logo.
+- [x] A grade do fundo do hero é percebida, mas não compete com o h1.
 - [x] Os cards entram em cascata ao entrar na tela.
 - [x] Header ganha fundo com blur ao rolar; menu mobile com painel, itens em stagger e ícone animado; Esc fecha e o foco volta ao botão.
-- [x] Com reduced motion emulado: sem Lenis, sem animações de scroll, todo o conteúdo visível.
-- [x] Sem JS: todo o conteúdo visível. Com o bundle bloqueado: o conteúdo aparece em 4s (rede de segurança).
+- [x] Com reduced motion emulado: sem intro, sem Lenis, sem animações de scroll, todo o conteúdo visível.
+- [x] Sem JS: sem intro, todo o conteúdo visível. Com o bundle bloqueado: o conteúdo (e a saída do overlay) aparece em 4s (rede de segurança).
 - [x] Build e lint sem erros.
 
 ### Commits (3a)
@@ -129,7 +166,7 @@ git push -u origin sprint-3/animacoes
 **Leva 2: revisão do hero (prevista).** A lista final é conferida contra o `git status` no fim da revisão.
 
 ```bash
-git add src/components/intro/ src/lib/animation/ src/providers/SmoothScrollProvider.tsx index.html src/styles/global.css src/components/brand/RossoSymbol.tsx src/components/layout/PageShell.tsx src/App.tsx
+git add src/components/intro/ src/lib/animation/ src/providers/ index.html src/styles/global.css src/components/brand/RossoSymbol.tsx src/components/layout/PageShell.tsx src/components/layout/MobileMenu.tsx src/App.tsx
 git commit -m "feat: adiciona intro de marca"
 
 git add src/prerender.tsx src/components/brand/Logo.tsx
@@ -210,6 +247,81 @@ git push
   - `npm run lint`: ESLint sem erros/avisos, `tsc -b` OK, Prettier OK.
 - **URL de preview:** gerada pelo Workers Builds depois do push da branch.
 
+#### Revisão do hero (2026-10-25, ADR-018)
+- **Ponto de restauração:** a 3a original foi commitada antes da revisão (leva 1, com `feat: anima símbolo no hero (versão inicial)`). Build e lint OK nesse estado.
+- **Feito:**
+  - **Hero sem o símbolo:** o desenho e o parallax saíram; o hero agora é tipográfico (eyebrow, h1 em 4 linhas no desktop com "pedido fechado" em itálico `brand-light`, subtítulo e CTAs na mesma linha no `lg`).
+  - **Intro de marca** (`IntroOverlay`):
+    - desenho → pausa → desfazer → cortina, em 2,5s;
+    - entrada do hero a 40% da cortina;
+    - só na primeira visita da sessão e sem hash;
+    - pulável por clique, toque, roda ou tecla;
+    - pula o desenho se a hidratação passar de 2s.
+  - **Gate:** `js-intro` no `<head>` do `index.html`; `isIntroPending`, `markIntroSeen`, `revealSite`, `onIntroReveal` e `finishIntro` em `motionGate.ts`; a rede de 4s remove as duas classes.
+  - **Tipografia:**
+    - Inter opsz (normal + italic) no lugar do Inter `wght`;
+    - `--font-display` = Inter e `--font-logo` = Outfit (só o 400; o 500 saiu);
+    - novos tokens `tracking-display` (−0,025em) e `tracking-hero` (−0,04em).
+  - **Grade de fundo** (`HeroGrid` + `@utility bg-grid`): linhas de 1px em `border` a cada 4rem, máscara radial, parallax `yPercent: 8` no scroll e deriva de até 12px até o ponteiro (desktop com ponteiro fino).
+  - **`scrollbar-gutter: stable`** no `<html>`.
+- **Problemas encontrados:**
+  - **O Lenis não parava durante a intro:**
+    - o efeito da intro (layout effect do filho) roda antes do efeito do provider que cria o Lenis, então o provider passou a guardar o `stop()` pedido antes (`stoppedRef`);
+    - mesmo assim, o `MobileMenu` chamava `start()` na montagem (`open = false`) e cancelava o `stop()`;
+    - o efeito do menu agora só para ao abrir e retoma no cleanup.
+  - **O `npm run preview` só serve os arquivos que existiam quando subiu:** depois de cada build é preciso reiniciá-lo (os bundles novos davam 404).
+  - **Teste de primeiro paint:** o `waitUntil: 'domcontentloaded'` do Playwright espera os módulos diferidos. O teste certo usa `commit` com o JS atrasado.
+- **Desvios do plano:**
+  - O efeito do `MobileMenu` mudou (necessário para o `stop()` da intro).
+  - A grade do hero roda o parallax também no mobile: são 42 ScrollTriggers em todos os tamanhos (antes, 42/41).
+  - **Tentativa (b) (pular o desenho no mobile) não aplicada:** as medições mostram que a intro não muda o LCP.
+- **Verificação (Playwright, Chromium headless, contra `npm run preview`):**
+  - **Primeiro paint com o JS atrasado em 1,5s:**
+    - só o overlay preto, paths com `opacity: 0`;
+    - h1 renderizado por baixo (`opacity: 1`);
+    - `<html>` = `js-motion js-intro`.
+
+    Sem flash do conteúdo.
+  - **Desktop 1440:** screenshots em 0,6/1,3/1,9/2,4/3,4s mostram desenho → desfazer → cortina → hero entrando. No fim:
+    - `js-intro` removida, `overflow` liberado;
+    - itens do hero com `opacity: 1`;
+    - Inter normal + italic e Outfit 400 carregadas.
+  - **Mobile 390:** mesma sequência; o h1 quebra naturalmente com `text-balance`.
+  - **Segunda visita (reload):** sem intro, o hero entra direto.
+  - **Pular:**
+    - **Tab:** overlay some em menos de 100ms e a roda rola a página (`scrollY` 799);
+    - **clique:** idem;
+    - durante a intro, `lenis-stopped` e `overflow: clip`.
+  - **URL com `#precos`:** sem intro.
+  - **Reduced motion:** sem `js-motion`, sem Lenis, sem overlay, 0 elementos escondidos.
+  - **Sem JS:** sem overlay, 0 escondidos.
+  - **Bundle bloqueado:** overlay em 1s; em 5s, classes removidas, overlay fora e 0 escondidos.
+  - **Hidratação tardia:**
+    - **1,5s:** a intro termina normalmente;
+    - **2,3s:** paths sem `stroke-dasharray` (só a cortina).
+  - **Grade:** a camada interna segue o ponteiro (`translate` ≈ 11px no canto).
+  - **Fontes:** nenhuma requisição de Outfit 500 ou do Inter `wght`.
+  - **Dev/StrictMode:**
+    - a intro roda uma vez até o fim;
+    - 42 ScrollTriggers estáveis em 390 → 1440 → 768 → 1440;
+    - 0 elementos escondidos na tela;
+    - console sem erros nem avisos.
+  - **Menu mobile (390):** Lenis parado com o menu aberto e retomado ao fechar; Esc devolve o foco a "Abrir menu"; o link "Preços" rola até a seção (topo a 73px).
+  - **WebKit (perfil iPhone):** não rodou. O Playwright pede as bibliotecas do sistema `libevent-2.1-7t64` e `libavif16` (`sudo`).
+- **Lighthouse mobile** (mediana de 3; preview local sem compressão do HTML, vale só para comparar; tabela completa no ADR-018):
+  - **Baseline:** LCP 4,29s, CLS 0, score 77.
+  - **Intro + italic no preload:** LCP 4,97s, CLS 0, score 73.
+  - **(a) sem o italic no preload:** LCP 4,52s, mas **CLS 0,146**, score 69.
+  - **A intro não pesa:** sem intro (URL com hash), os números são iguais (4,98s com o italic, 4,51s sem). O custo vem das fontes (Inter opsz 73 KB contra 48 KB do `wght`, mais 80 KB do italic).
+  - **Elemento de LCP:** `h1#hero-titulo` em todas as variantes.
+- **Pendências:**
+  - Decisão do titular sobre o preload do italic (LCP +0,68s com CLS 0, ou LCP +0,23s com CLS 0,146).
+  - Teste no WebKit (depende das bibliotecas do sistema).
+  - Teste no Android, na URL de preview.
+- **Build / lint:**
+  - `npm run build`: OK. Client: CSS 32,4 KB (7,0 KB gzip), JS `mount` 436,7 KB (147,3 KB gzip; +0,3 KB) + `main` 39,2 KB (12,9 KB gzip; +0,8 KB). Fontes: Inter opsz normal 72,9 KB + italic 79,7 KB + Outfit 400 14,0 KB (antes: Inter `wght` 48,3 KB + Outfit 400/500 27,6 KB). `prerender: index.html`, `prerender: privacidade.html`.
+  - `npm run lint`: ESLint sem erros/avisos, `tsc -b` OK, Prettier OK.
+
 ---
 
 ## Sprint 3b — Portfólio fixado e timeline
@@ -242,7 +354,7 @@ Sessão nova, mesma branch `sprint-3/animacoes`. Ler antes o Registro de execuç
 - [ ] Redimensionar entre desktop e mobile alterna pin ↔ lista sem quebrar.
 - [ ] Performance: gravação no DevTools sem layout thrashing evidente; scroll do pin sem long tasks recorrentes.
 - [ ] Sem erros de hidratação.
-- [ ] **Teste em dispositivo real (titular, Android)**, se ainda não foi feito na 3a: header com blur, Lenis, desenho do símbolo; agora também o portfólio (lista) e a timeline no celular.
+- [ ] **Teste em dispositivo real (titular, Android)**, se ainda não foi feito na 3a: header com blur, Lenis, intro de marca; agora também o portfólio (lista) e a timeline no celular.
 
 #### Fechamento
 - [ ] `npm run build` + `npm run lint` sem erros.

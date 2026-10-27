@@ -21,6 +21,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 015 | Fluxo Git: commits pelo usuário, sprints em branch + PR | Aceita |
 | 016 | Seção Stack removida | Aceita |
 | 017 | three.js fora do site por enquanto | Aceita |
+| 018 | Intro de marca + hero tipográfico | Aceita |
 
 ---
 
@@ -147,10 +148,10 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Alternativas.** **Motion (Framer Motion):** ótimo para microinterações, mas limitado em scrollytelling (pin, scrub, timelines). Pode ficar só dentro de um componente do 21st.dev que dependa dele. **ScrollSmoother (GSAP):** exige uma estrutura de wrapper mais invasiva.
 
-**Exceção à regra "só transform/opacity":** o desenho do símbolo do hero anima `stroke-dashoffset`. É exigência do briefing, roda uma vez no carregamento e é barato (dois paths).
+**Exceção à regra "só transform/opacity":** o desenho do símbolo anima `stroke-dashoffset`. É exigência do briefing, roda uma vez e é barato (dois paths). Desde o ADR-018, o desenho acontece na intro de marca, não no hero.
 
 **Sprint 3a (2026-10-23).**
-- **Duração do desenho acima de 1s:** 1,2s por letra, com o `s` começando na metade do `r` (≈ 1,8s no total). É a animação de assinatura da marca, roda uma vez no carregamento e não bloqueia nada: o h1 já está visível e os CTAs entram aos 0,3s, em paralelo. Com 1s no total, o traço ficava apressado.
+- *(Substituído pelo ADR-018: o desenho foi para a intro, com 0,8s por letra e 1,2s no total.)* **Duração do desenho acima de 1s:** 1,2s por letra, com o `s` começando na metade do `r` (≈ 1,8s no total). É a animação de assinatura da marca, roda uma vez no carregamento e não bloqueia nada: o h1 já está visível e os CTAs entram aos 0,3s, em paralelo. Com 1s no total, o traço ficava apressado.
 - **h1 do hero sem reveal (decisão do titular):** o h1 é o elemento de LCP. Escondê-lo até o JS hidratar atrasaria o LCP para depois do download do bundle (~147 KB gzip), contra a meta de Lighthouse mobile 90+. Só subtítulo, CTAs e "Role para explorar" (`data-hero-reveal`) entram em sequência. Verificado: LCP = `h1#hero-titulo`.
 - **Gate de movimento (`lib/animation/motionGate.ts`):**
   - **Estado inicial:** o script inline do `<head>` põe `.js-motion` no `<html>`, e o `global.css` esconde `[data-reveal]`, `[data-hero-reveal]` e os paths do símbolo só sob essa classe **e** `prefers-reduced-motion: no-preference`. Ativar o reduced motion depois do load mostra tudo só pelo CSS.
@@ -158,7 +159,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **Rede de segurança:**
   - O mesmo script remove `.js-motion` após 4s se o app não marcou `data-motion-ready` (`markMotionReady()` no `mountPage`, antes de hidratar). Se o JS falhar ou demorar demais, o conteúdo aparece sem animação.
   - Hero e `useReveal` consultam `isMotionGateActive()` antes de animar entradas: com a classe já removida, o conteúdo está visível, e animar a partir de `opacity: 0` faria piscar (some e reaparece).
-- **Condições do `gsap.matchMedia`:** a intro do hero e os reveals dependem só de `MEDIA.motionOk`, porque o `matchMedia` reverte e repete uma animação quando qualquer query da condição muda (cruzar 1024px faria tudo sumir e entrar de novo). O parallax tem a sua condição (`motionOk and desktop`). `MEDIA.desktop` passou de 768px para 1024px (o `lg`, onde o hero e o portfólio mudam de layout).
+- **Condições do `gsap.matchMedia`:** a intro do hero e os reveals dependem só de `MEDIA.motionOk`, porque o `matchMedia` reverte e repete uma animação quando qualquer query da condição muda (cruzar 1024px faria tudo sumir e entrar de novo). O parallax do símbolo tinha a sua condição (`motionOk and desktop`); com o ADR-018, o símbolo saiu do hero e o parallax passou para a grade de fundo. `MEDIA.desktop` passou de 768px para 1024px (o `lg`, onde o hero e o portfólio mudam de layout).
 - **Header:** o fundo é uma camada própria (`surface/80` + `backdrop-blur-md` + borda) que só transiciona `opacity`, em CSS, porque depende de estado (`useScrolled`) e não de scrub. **Alternativa já combinada** se o teste no Android travar: tirar o `backdrop-blur` no mobile e usar fundo sólido com opacidade (`bg-surface/95`, blur só a partir de `lg`).
 - **Menu mobile em CSS, não em `useGSAP`:** o Radix Dialog espera o `animationend` para desmontar o conteúdo, então painel, itens (stagger por `animation-delay`) e o ícone ≡ ↔ X (`translate`/`rotate` das linhas, `MenuIcon`) usam `@keyframes`/transições do `@theme`, todos com `motion-reduce`. O GSAP fica com o que depende do scroll.
 
@@ -236,7 +237,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 **Decisão.** **Não usar three.js agora.** Motivos:
 - **Peso:** a biblioteca soma ~150 KB gzip, o que dobraria o JS inicial (hoje ~147 KB gzip) e é incompatível com a meta de Lighthouse mobile 90+.
 - **Identidade:** a marca é minimalista e 2D (preto + carmim, sem 3D, brief §3).
-- **Destaque do hero:** o desenho do símbolo já cumpre esse papel (ADR-009).
+- **Destaque visual:** o desenho do símbolo na intro de marca já cumpre esse papel (ADR-018).
 
 **Alternativa considerada para o futuro.** Um **Sprint 6 opcional, pós-lançamento**, com o símbolo RS em 3D (contorno), com estas condições:
 - **lazy-load** só no desktop e só quando o elemento estiver visível;
@@ -244,3 +245,66 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - fallback para o símbolo 2D atual.
 
 **Consequências.** Nenhuma dependência nova. A ideia fica registrada em "Ideias futuras" no `CLAUDE.md`.
+
+## ADR-018 — Intro de marca + hero tipográfico
+**Data:** 2026-10-25 · **Status:** Aceita
+
+**Contexto.** Na primeira versão da 3a, o símbolo era desenhado ao lado do h1 e tinha parallax. O titular mudou a direção do hero: o símbolo vira uma **abertura de marca** e o hero passa a ser **tipográfico/editorial**, com o h1 como protagonista. O estilo editorial da Lecdt serviu de inspiração, sem copiar layout nem textos.
+
+**Decisão.**
+- **Intro (`components/intro/IntroOverlay.tsx`):** overlay preto com o `RossoSymbol` centralizado. Sequência de 2,5s (`INTRO` em `presets.ts`):
+  - desenho com `getTotalLength()` (1,2s; o `s` começa na metade do `r`);
+  - pausa de 0,2s;
+  - desfazer o desenho (0,5s);
+  - cortina `yPercent: -100` (0,6s, `power3.inOut`).
+
+  A entrada do hero começa a 40% da cortina (`revealSite()` → `onIntroReveal`).
+- **Regras de performance e acessibilidade:**
+  - **Site renderizado por baixo desde o primeiro paint.** O overlay é pré-renderizado, mas só aparece sob `.js-motion.js-intro`. A classe `js-intro` vem do script inline do `<head>` (só no `index.html`), antes do primeiro paint. Sem flash e sem esperar o JS para cobrir a página.
+  - **Só na primeira visita da sessão** (`sessionStorage`, chave `rosso:intro-seen`, gravada quando a intro começa) e **sem hash na URL**: um link direto para uma seção (ex.: `/#contato` vindo do WhatsApp) vai direto ao conteúdo.
+  - **Pulável:** `pointerdown`, `keydown` ou `wheel` → `timeline.progress(1)`.
+  - **Reduced motion e sem JS:** a intro não existe (`[data-intro] { display: none }` fora do gate).
+  - **Rede de segurança de 4s:** também remove `js-intro`.
+  - **Hidratação tardia (> 2s desde a navegação):** pula o desenho e só levanta a cortina, para a tela preta não somar 2,5s ao download.
+  - **Scroll:**
+    - durante a intro, `overflow: hidden` no `<html>` (CSS, cobre também o tempo antes da hidratação) e `lenis.stop()`;
+    - no fim, `lenis.start()` + `ScrollTrigger.refresh()`;
+    - `scrollbar-gutter: stable` evita salto lateral quando o scroll é liberado.
+  - **Acessibilidade do overlay:** `aria-hidden="true"`, sem elementos focáveis. O Tab também pula a intro e cai no link "Pular para o conteúdo".
+  - **`stop()` antes de o Lenis existir:** o efeito da intro roda antes do efeito do provider que cria o Lenis, então o `SmoothScrollProvider` guarda o pedido e cria o Lenis já parado. O menu mobile passou a chamar `start()` só ao fechar (no cleanup), não na montagem, porque isso cancelava o `stop()` da intro.
+- **Tipografia:**
+  - **Inter Display nos títulos:** é o Inter variável com eixo `opsz` (`inter-latin-opsz-normal` + `inter-latin-opsz-italic`, itálico verdadeiro). Com `font-optical-sizing: auto`, um arquivo serve o texto e os títulos grandes.
+  - **Outfit** fica só no logo (`--font-logo`, peso 400); o 500 saiu.
+  - **h1:** `clamp(3rem, 8vw, 7.5rem)`, `leading` 0,95, tracking −0,04em. "pedido fechado" em itálico `brand-light` (5,6:1 sobre preto). No desktop, quebra em 4 linhas definidas em `data/hero.ts` (`titleLines`).
+  - **Eyebrow** próprio: "Rosso Software — sites, sistemas & automações".
+  - **Preload:** Inter opsz normal + italic e Outfit 400.
+- **Fundo do hero:** grade de linhas finas (`@utility bg-grid`: 1px em `border`, a cada 4rem, máscara radial), sem bitmap. Animações, só `transform`:
+  - parallax leve no scroll;
+  - deriva até 12px em direção ao ponteiro, só no desktop com mouse/trackpad.
+
+  Com reduced motion, a grade fica estática.
+
+**Alternativas.**
+- **Manter o símbolo no hero:** competia com o h1 pela atenção e deixava o hero com cara de "logo grande + texto". Como intro, o símbolo tem o seu momento sem disputar espaço.
+- **Foto de tecnologia (banco de imagens):** genérica, pesada para o LCP e contra a identidade minimalista.
+- **Satoshi ou Instrument Sans em vez de Inter Display:** seria mais um arquivo de fonte (o Inter já é o texto do site). Com o eixo `opsz`, o Inter dá o corte de display sem nova família, e a Satoshi não está no `@fontsource`.
+
+**Medições (Lighthouse mobile, mediana de 3 execuções, `npm run preview` local sem compressão do HTML, então só vale para comparar):**
+
+| Variante | Score | FCP | LCP | SI | TBT | CLS |
+|---|---|---|---|---|---|---|
+| Baseline (hero com símbolo, Inter `wght` + Outfit 400/500) | 77 | 3,76s | 4,29s | 3,76s | 33ms | 0 |
+| Intro + Inter opsz, italic no preload | 73 | 3,77s | 4,97s | 3,77s | 53ms | 0 |
+| (a) sem o italic no preload | 69 | 3,77s | 4,52s | 3,77s | 32ms | **0,146** |
+| Sem intro (URL com hash), sem o italic no preload | 70 | 3,76s | 4,51s | 3,76s | 32ms | 0,146 |
+| Sem intro (URL com hash), italic no preload | 73 | 3,77s | 4,98s | 3,77s | 45ms | 0 |
+
+- Em todas as variantes, o elemento de LCP é `h1#hero-titulo`.
+- **A intro não muda o LCP nem o SI:** com e sem ela, os números são iguais. O aumento vem só das fontes: o Inter opsz pesa 73 KB (o `wght` tinha 48 KB) e o italic, mais 80 KB.
+- **Tentativa (a), tirar o italic do preload:** baixa o LCP para 4,52s, mas a troca do itálico reflui as linhas do h1 no mobile e gera CLS de 0,146 (acima de 0,1).
+- **Tentativa (b), pular o desenho no mobile:** não foi aplicada, porque a intro não pesa no LCP.
+- **Estado atual:** italic no preload (CLS 0). Pendente de decisão do titular.
+
+**Consequências.**
+- A exceção do `stroke-dashoffset` à regra "só transform/opacity" (ADR-009) passa a valer para a intro, não para o hero.
+- Os itens do ADR-009 sobre desenho e parallax do símbolo no hero ficam substituídos por este ADR.

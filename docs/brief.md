@@ -22,7 +22,7 @@ O código também é portfólio (o titular busca vagas como dev fullstack): prec
 | Estilo | **Tailwind CSS v4** (plugin oficial do Vite, tokens em `@theme`) |
 | Componentes | shadcn / Radix e 21st.dev quando fizer sentido; licença conferida e registrada no README |
 | Animação | **GSAP + ScrollTrigger** via **@gsap/react** (`useGSAP`, com cleanup) + **Lenis** |
-| Fontes | **Outfit** (títulos e logo) e **Inter** (texto), self-hosted via `@fontsource`, com preload |
+| Fontes | **Inter** variável com eixo `opsz` (texto e títulos em "Inter Display", com itálico verdadeiro) e **Outfit** (só o logo), self-hosted via `@fontsource`, com preload (ADR-018) |
 | Formulário | **Zod** (cliente e servidor) + Worker `POST /api/contact` + **Resend** + **Cloudflare Turnstile** + honeypot |
 | Deploy | **Cloudflare Workers** com static assets, Worker e app no mesmo projeto via **@cloudflare/vite-plugin** |
 | Pré-render | script próprio pós-build (`scripts/prerender.ts` + `renderToString`), resultado do spike do Sprint 1 (ADR-004) |
@@ -54,7 +54,7 @@ Versões exatas e justificativas: `CLAUDE.md` (tabela de stack) e `docs/decision
 - `rosso-symbol-solid.svg`: preenchido, para o favicon e tamanhos muito pequenos.
 - `rosso-symbol-outline-carmine.svg`: contorno já em carmim (uso avulso).
 
-**Tipografia:** títulos grandes em Outfit com tracking levemente negativo; texto corrido em Inter.
+**Tipografia:** títulos em **Inter Display** (o corte de tamanho óptico do Inter variável) com tracking negativo, e destaque em itálico carmim claro no h1. Texto corrido em Inter. A Outfit fica só no logo (ADR-018).
 
 ## 4. Estrutura do site
 
@@ -68,10 +68,19 @@ Página única (`/`) + página de privacidade (`/privacidade`). Seções com ân
 - Ao rolar, o header ganha fundo `surface` translúcido com leve `backdrop-blur`.
 
 ### 00 · Hero
+Hero **tipográfico** (ADR-018), sem imagem e sem o símbolo (o logo fica no header).
+- **Eyebrow:** "Rosso Software — sites, sistemas & automações", em caixa alta com tracking largo.
 - **Título (escolhido):** "Do primeiro clique ao pedido fechado: sites e sistemas feitos para vender."
+  - No desktop, quebra em 4 linhas (`Do primeiro clique / ao pedido fechado: / sites e sistemas / feitos para vender.`);
+  - "pedido fechado" em itálico, na cor `brand-light`;
+  - tamanho fluido (`clamp(3rem, 8vw, 7.5rem)`).
 - **Subtítulo:** "Landing pages com animação, sistemas sob medida e suporte contínuo, do briefing à manutenção."
 - **CTAs:** "Chamar no WhatsApp" (principal, carmim) e "Ver portfólio" (secundário, outline, âncora `#portfolio`).
-- **Animação:** o símbolo vazado é **desenhado** ao carregar (`getTotalLength()` + `stroke-dasharray`/`stroke-dashoffset` com GSAP) e depois reage ao scroll com um parallax leve (desktop). Subtítulo, CTAs e o indicador entram em sequência. O h1 aparece desde o primeiro paint, por ser o elemento de LCP (ADR-009).
+- **Fundo:** grade de linhas finas com máscara radial e opacidade discreta, com parallax leve no scroll e reação ao mouse no desktop.
+- **Intro de marca** (primeira visita da sessão): tela preta com o símbolo vazado **desenhado** (`getTotalLength()` + `stroke-dasharray`/`stroke-dashoffset`), desfeito e levantado como cortina, em até 2,5s.
+  - Pulável por clique, toque ou tecla.
+  - Não roda com reduced motion, sem JS ou com link direto para uma seção.
+- **Animação do hero:** eyebrow, subtítulo, CTAs e o indicador entram em sequência (depois da intro, quando ela roda). O h1 aparece desde o primeiro paint, por ser o elemento de LCP (ADR-009).
 - Indicador "Role para explorar" no rodapé do hero.
 
 ### 01 · Serviços
@@ -155,8 +164,8 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 - **Inicialização centralizada:** `src/lib/animation/gsap.ts` registra `ScrollTrigger` e `useGSAP`; `src/lib/animation/lenis.ts` (`createLenis`) cria o Lenis e o sincroniza com o ScrollTrigger, e o `SmoothScrollProvider` controla o ciclo de vida (`lenis.on('scroll', ScrollTrigger.update)`, `gsap.ticker.add(t => lenis.raf(t * 1000))`, `gsap.ticker.lagSmoothing(0)`).
 - **Por seção:** `useGSAP(() => { const mm = gsap.matchMedia(); … }, { scope: ref })`. O contexto reverte tudo no unmount.
 - **Acessibilidade:** com `prefers-reduced-motion: reduce`, sem Lenis e sem animações de scroll; tudo visível direto.
-- **Sem flash no pré-render:** um script inline no `<head>` adiciona `.js-motion` ao `<html>` só quando há JS e o movimento é permitido. O CSS esconde o estado inicial (ex.: traço do símbolo) apenas sob essa classe. Rede de segurança: se o app não sinalizar que rodou em 4s, a classe sai e o conteúdo aparece sem animação (`lib/animation/motionGate.ts`, ADR-009).
-- **Performance:** só `transform` e `opacity` (exceção: `stroke-dashoffset` do hero, ADR-009).
+- **Sem flash no pré-render:** um script inline no `<head>` adiciona `.js-motion` ao `<html>` só quando há JS e o movimento é permitido. O CSS esconde o estado inicial (ex.: itens do hero, cards) apenas sob essa classe; a intro de marca só aparece sob `.js-intro`, adicionada pelo mesmo script na primeira visita da sessão (ADR-018). Rede de segurança: se o app não sinalizar que rodou em 4s, as classes saem e o conteúdo aparece sem animação (`lib/animation/motionGate.ts`, ADR-009).
+- **Performance:** só `transform` e `opacity` (exceção: `stroke-dashoffset` do símbolo na intro de marca, ADR-009/ADR-018).
 - **Elegância:** reveals sutis (fade + leve translate), entre 0,6 e 1s. Movimento a serviço do conteúdo.
 - **Mobile:** `gsap.matchMedia` simplifica as animações em telas pequenas (sem pin no portfólio).
 
@@ -189,7 +198,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 │  │  ├─ layout/ PageShell  Header  MobileMenu  Footer  SkipLink
 │  │  ├─ brand/ RossoSymbol  Logo  symbolPaths
 │  │  ├─ ui/ Button  Badge  Tag  SectionHeading  Container  accordion  dialog
-│  │  ├─ hero/ services/ portfolio/ process/ pricing/ faq/ contact/
+│  │  ├─ intro/ hero/ services/ portfolio/ process/ pricing/ faq/ contact/
 │  ├─ hooks/ usePrefersReducedMotion  useScrolled  useReveal  useSmoothScroll
 │  ├─ providers/ SmoothScrollProvider.tsx  smoothScrollContext.ts
 │  ├─ data/ site  sections  hero  services  projects  process  pricing  faq  contact
@@ -238,7 +247,7 @@ PUBLIC_WHATSAPP_NUMBER=55XXXXXXXXXXX   # só números, com DDI 55 + DDD
 
 1. **Base:** setup, tokens, fontes, layout, header/footer, logo, favicons provisórios, GSAP + Lenis, Worker stub, spike de pré-render, deploy inicial.
 2. **Conteúdo:** todas as seções com conteúdo e responsividade, sem animações complexas.
-3. **Animações:** símbolo do hero, reveals, portfólio horizontal fixado, timeline.
+3. **Animações:** intro de marca com o desenho do símbolo, hero tipográfico, reveals, portfólio horizontal fixado, timeline.
 4. **Contato:** formulário, Worker `/api/contact`, Resend, Turnstile, feedback, privacidade, 404.
 5. **Polimento:** SEO, OG/favicons finais, Lighthouse, mobile, acessibilidade, README, domínio.
 
