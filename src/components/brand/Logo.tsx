@@ -14,7 +14,7 @@ export function Logo({ className, href = '/' }: Props) {
       href={href}
       aria-label="Rosso Software, página inicial"
       className={cn(
-        'inline-flex items-center gap-2.5 font-display text-lg leading-none font-normal text-fg',
+        'inline-flex items-center gap-2.5 font-logo text-lg leading-none font-normal text-fg',
         className,
       )}
     >
