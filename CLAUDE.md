@@ -117,6 +117,8 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - **Gate de movimento** (`lib/animation/motionGate.ts`, ADR-009): o estado inicial escondido vem do CSS sob `.js-motion` (`global.css`), nunca do render. Entradas usam `gsap.fromTo` e só rodam se `isMotionGateActive()`. Seletor novo escondido pelo gate → adicionar no `global.css`.
 - O h1 do hero nunca começa escondido (é o LCP).
 - **Intro de marca** (`components/intro/IntroOverlay.tsx`, ADR-018): só existe sob `.js-motion.js-intro` (classe posta no `<head>` do `index.html` na primeira visita da sessão, sem hash). O site fica renderizado por baixo. Entradas que devem esperar a intro checam `isIntroPending()` e tocam em `onIntroReveal()` (ver `Hero`). Quem pausa o scroll (`stop()`) só retoma (`start()`) no próprio cleanup: um `start()` solto cancela o `stop()` da intro.
+- **Grade do hero** (`hero/HeroGrid.tsx`): cuida de todo o próprio movimento. Os caminhos dos traços ficam em `hero/gridTraces.ts`, em coordenadas de linhas da grade a partir do centro (célula = `--spacing-grid`). Caminho novo: só passos retos (um diagonal quebra o build), pelas faixas livres em volta do texto.
+- `gsap.matchMedia` só chama a função quando pelo menos uma condição bate: use `MOTION_CONDITIONS` (tem `motionOk` e `reduceMotion`, um dos dois sempre bate).
 - Use as condições de `presets.ts` (`MEDIA`, `MOTION_CONDITIONS`). Animação que não muda entre desktop e mobile usa só `MEDIA.motionOk`, para o resize não repeti-la.
 - Animações de componentes Radix (menu, accordion) ficam em CSS (`@keyframes` no `@theme`), com `motion-reduce:animate-none`.
 

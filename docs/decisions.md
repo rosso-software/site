@@ -278,7 +278,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
   - **h1:** `clamp(3rem, 8vw, 7.5rem)`, `leading` 0,95, tracking −0,04em. "pedido fechado" em itálico `brand-light` (5,6:1 sobre preto). No desktop, quebra em 4 linhas definidas em `data/hero.ts` (`titleLines`).
   - **Eyebrow** próprio: "Rosso Software — sites, sistemas & automações".
   - **Preload:** Inter opsz normal + italic e Outfit 400.
-- **Fundo do hero:** grade de linhas finas (`@utility bg-grid`: 1px em `border`, a cada 4rem, máscara radial), sem bitmap. Animações, só `transform`:
+- **Fundo do hero:** grade de linhas finas (`@utility bg-grid`: 1px, a cada 4rem, máscara radial; cor e traços na subseção "Grade com traços", abaixo), sem bitmap. Animações, só `transform`:
   - parallax leve no scroll;
   - deriva até 12px em direção ao ponteiro, só no desktop com mouse/trackpad.
 
@@ -308,3 +308,32 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 **Consequências.**
 - A exceção do `stroke-dashoffset` à regra "só transform/opacity" (ADR-009) passa a valer para a intro, não para o hero.
 - Os itens do ADR-009 sobre desenho e parallax do símbolo no hero ficam substituídos por este ADR.
+
+**Grade com traços (2026-10-26).**
+- **Pedido do titular:** grade um pouco mais visível e linhas que se colorem em carmim, seguindo um caminho.
+- **Grade:**
+  - linhas em `--color-grid-line` (#262626, antes `border` #1F1F1F), célula em `--spacing-grid` (4rem);
+  - máscara um pouco mais aberta (`ellipse 65% 60%`).
+
+  O token de cor não pode se chamar `--color-grid`: o Tailwind geraria uma utility de cor `bg-grid` que colide com a `@utility bg-grid` e pinta o fundo inteiro.
+- **Traços em "cobra"** (estilo escolhido pelo titular). Um trecho aceso de 4 células, sólido com a cauda esmaecendo, anda pelas linhas da grade a 8 células/s e vira em ângulo reto.
+  - **Implementação:** cada trecho reto é um trilho de 1px com `overflow: hidden`, alinhado à linha da grade por `calc(50% + (k − 0,5) × célula)` (as células da grade são centradas). Uma barra do tamanho da cobra atravessa o trilho com `xPercent`/`yPercent`, e a barra seguinte entra quando a cabeça chega à esquina.
+  - **Custo:** só `transform`/`opacity` e nenhuma medição de layout (o percurso é uma razão de células).
+- **Geometria** em `hero/gridTraces.ts`, separada por tela (`screens`), com caminhos pelas faixas livres em volta do texto:
+  - desktop: 3 caminhos;
+  - mobile: 2 caminhos.
+
+  `toSegments` dispara erro num passo diagonal, então um caminho inválido quebra o build (o pré-render renderiza a grade).
+- **Regras:**
+  - as barras começam transparentes: sem JS e com reduced motion, nada vermelho aparece;
+  - os traços esperam a intro (`onIntroReveal`) e começam 1s depois, junto com o fim da entrada do hero;
+  - um `ScrollTrigger` pausa a timeline com o hero fora da tela.
+- **Organização:** o `HeroGrid` passou a cuidar de todo o próprio movimento (parallax, deriva do ponteiro e traços); o `Hero` ficou só com a entrada e o hint.
+- **`MOTION_CONDITIONS` ganhou `motionOk`:**
+  - O `gsap.matchMedia` só chama a função quando pelo menos uma condição bate. Com só `isDesktop` e `reduceMotion`, o mobile sem reduced motion não batia nada e os traços não rodavam.
+  - Também vale para a timeline da 3b.
+- **Alternativas:**
+  - área da grade sob o cursor em vermelho (preterida pelo titular);
+  - SVG com `stroke-dashoffset` (repaint a cada frame num loop infinito e nova exceção à regra);
+  - estilos "desenha e apaga" e "cometa" (preteridos pelo titular).
+- **Lighthouse mobile:** sem mudança relevante. LCP mediano ~5,0s (antes 4,97s), CLS 0, TBT ~62ms (antes ~53ms), score 72–73. O FCP subiu ~0,1s, coerente com o JS `main` 1 KB gzip maior.
