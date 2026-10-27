@@ -44,9 +44,11 @@ export function MobileMenu({ className }: Props) {
   const { scrollToSection, stop, start } = useSmoothScroll()
 
   // Radix locks page scroll while open; pause Lenis too so it doesn't fight the lock.
+  // Resumes only on close: a `start()` on mount would cancel the intro's `stop()`.
   useEffect(() => {
-    if (open) stop()
-    else start()
+    if (!open) return
+    stop()
+    return start
   }, [open, stop, start])
 
   // Scrolling must wait until the dialog is gone and the scroll lock is released.

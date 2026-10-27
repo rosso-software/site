@@ -17,12 +17,16 @@ type Props = {
 export function SmoothScrollProvider({ children }: Props) {
   const reducedMotion = usePrefersReducedMotion()
   const lenisRef = useRef<Lenis | null>(null)
+  // A `stop()` can arrive before Lenis exists: the intro calls it from a child
+  // layout effect, which runs before this provider's effects.
+  const stoppedRef = useRef(false)
 
   useEffect(() => {
     if (reducedMotion) return
 
     const { lenis, destroy } = createLenis()
     lenisRef.current = lenis
+    if (stoppedRef.current) lenis.stop()
     return () => {
       destroy()
       lenisRef.current = null
@@ -59,8 +63,14 @@ export function SmoothScrollProvider({ children }: Props) {
         history.pushState(null, '', `#${id}`)
         return true
       },
-      stop: () => lenisRef.current?.stop(),
-      start: () => lenisRef.current?.start(),
+      stop() {
+        stoppedRef.current = true
+        lenisRef.current?.stop()
+      },
+      start() {
+        stoppedRef.current = false
+        lenisRef.current?.start()
+      },
     }),
     [],
   )
