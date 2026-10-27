@@ -48,6 +48,9 @@
   --color-brand: #9b111e;
   /* Only for small carmine text and the focus ring: #9b111e on black is 2.5:1. */
   --color-brand-light: #e05561;
+  /* Hero grid lines, a notch above `border`. Not named --color-grid: that would
+     generate a `bg-grid` color utility clashing with the `bg-grid` utility below. */
+  --color-grid-line: #262626;
 
   /* Headings use Inter Display (Inter's opsz axis, ADR-018); Outfit is only the logo. */
   --font-display: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
@@ -57,6 +60,9 @@
   /* Display headings: tight tracking; the hero h1 goes tighter at its size. */
   --tracking-display: -0.025em;
   --tracking-hero: -0.04em;
+
+  /* Hero grid cell. Also positions the traces on the grid lines (HeroGrid). */
+  --spacing-grid: 4rem;
 
   /* Fixed header height (border included). Also the anchor offset via scroll-margin-top. */
   --spacing-header: 4.5rem;
@@ -120,15 +126,16 @@
 /*
  * Hero background (ADR-018): thin 1px grid that reads as "technical" without
  * competing with the headline. The radial mask keeps it in the center and
- * fades it out toward the edges.
+ * fades it out toward the edges (the traces inside fade with it).
+ * Centered tiles put the lines at 50% + (k - 0.5) cells: HeroGrid relies on it.
  */
 @utility bg-grid {
   background-image:
-    linear-gradient(to right, var(--color-border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--color-border) 1px, transparent 1px);
+    linear-gradient(to right, var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px);
   background-position: center;
-  background-size: 4rem 4rem;
-  mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, black, transparent);
+  background-size: var(--spacing-grid) var(--spacing-grid);
+  mask-image: radial-gradient(ellipse 65% 60% at 50% 45%, black, transparent);
 }
 
 @layer base {
