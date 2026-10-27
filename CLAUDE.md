@@ -121,6 +121,7 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - `gsap.matchMedia` só chama a função quando pelo menos uma condição bate: use `MOTION_CONDITIONS` (tem `motionOk` e `reduceMotion`, um dos dois sempre bate).
 - Use as condições de `presets.ts` (`MEDIA`, `MOTION_CONDITIONS`). Animação que não muda entre desktop e mobile usa só `MEDIA.motionOk`, para o resize não repeti-la.
 - Animações de componentes Radix (menu, accordion) ficam em CSS (`@keyframes` no `@theme`), com `motion-reduce:animate-none`.
+- **Pin** (portfólio, ADR-009): `refreshPriority: 1` quando o pin pode ser criado depois dos triggers das seções de baixo (ex.: recriado pelo `matchMedia`). Sem overflow, sem pin (guarda de distância conferida após cada `refresh`). Conteúdo focável dentro de algo movido pelo scroll usa `scrollTo(top)` do `useSmoothScroll` no `focusin`.
 
 ## Regras de conteúdo
 
