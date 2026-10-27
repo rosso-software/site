@@ -179,6 +179,11 @@
     .js-motion :is([data-reveal], [data-hero-reveal]) {
       opacity: 0;
     }
+
+    /* Process timeline: drawn by the scroll (Process.tsx); complete without JS. */
+    .js-motion [data-timeline-line] {
+      transform: scaleY(0);
+    }
   }
 
   /*
