@@ -103,10 +103,10 @@ Regras:
 - Os conceitos mostram a etiqueta **"Projeto conceito"**. Nunca apresentar conceito como cliente real.
 - Card: imagem/mockup, nome, categoria, stack em tags e "Ver projeto" **só quando houver `url`**.
 - Imagens: placeholders na proporção final (16:10) até chegarem os prints reais.
-- **Animação:** rolagem horizontal fixada (pin + scrub) no desktop; lista vertical simples no mobile.
+- **Animação:** rolagem horizontal fixada (pin + scrub) no desktop, com contador "01 / 04" e barra fina de progresso; lista vertical simples no mobile e grade de 2 colunas no desktop com reduced motion. Sem pin quando os cards cabem na tela.
 
 ### 03 · Como funciona
-Linha do tempo com quatro etapas: 1. Conversa e briefing · 2. Design e aprovação · 3. Desenvolvimento · 4. Entrega e manutenção. A linha é "desenhada" conforme o scroll (scrub, via `scaleY`).
+Linha do tempo com quatro etapas: 1. Conversa e briefing · 2. Design e aprovação · 3. Desenvolvimento · 4. Entrega e manutenção. A linha é "desenhada" conforme o scroll (scrub, via `scaleY`), e o número de cada etapa ganha fundo carmim quando a linha passa.
 
 ### 04 · Preços
 - Selo no topo: **"Preços de lançamento: válidos para os primeiros clientes."**

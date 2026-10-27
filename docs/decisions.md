@@ -163,6 +163,20 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **Header:** o fundo é uma camada própria (`surface/80` + `backdrop-blur-md` + borda) que só transiciona `opacity`, em CSS, porque depende de estado (`useScrolled`) e não de scrub. **Alternativa já combinada** se o teste no Android travar: tirar o `backdrop-blur` no mobile e usar fundo sólido com opacidade (`bg-surface/95`, blur só a partir de `lg`).
 - **Menu mobile em CSS, não em `useGSAP`:** o Radix Dialog espera o `animationend` para desmontar o conteúdo, então painel, itens (stagger por `animation-delay`) e o ícone ≡ ↔ X (`translate`/`rotate` das linhas, `MenuIcon`) usam `@keyframes`/transições do `@theme`, todos com `motion-reduce`. O GSAP fica com o que depende do scroll.
 
+**Sprint 3b (2026-10-27).**
+- **Portfólio fixado (`Portfolio.tsx`):**
+  - **Só desktop com movimento:** o layout horizontal usa classes `lg:motion-safe:`. Com reduced motion no desktop, os cards viram uma grade de 2 colunas (um trilho horizontal sem pin seria só scroll lateral escondido); sem JS, fica o scroll nativo do Sprint 2.
+  - **`data-pinned`:** o JS marca o wrapper antes de criar o trigger, e o CSS (`group-data-pinned/pin:`) troca o `overflow-x-auto` do trilho por `visible`, para o `x` do GSAP não disputar com o scroll nativo. O cleanup remove a marca.
+  - **Pin + `x` em scrub 1:1** (`end: +=distância`, `invalidateOnRefresh`). O `start` centraliza o trilho abaixo do header (`--spacing-header`), com no mínimo 24px de folga.
+  - **Guarda de distância (pedido do titular):** sem overflow, não há pin. Como a distância depende do layout, ela é conferida de novo depois de cada `refresh` do ScrollTrigger, num `requestAnimationFrame` (criar ou matar um pin dentro do próprio refresh deixaria as posições abaixo defasadas); se mudou, o pin é criado ou desfeito e um novo `refresh` é pedido.
+  - **`refreshPriority: 1`:** quando o `matchMedia` recria o pin (voltar ao desktop), ele nasce depois dos triggers das seções de baixo. Com prioridade maior, é recalculado primeiro e o espaçamento entra nas posições delas.
+  - **Indicador de progresso (pedido do titular):** contador "01 / 04" (card mais visível) + barra de 1px em `brand` por `scaleX`, `aria-hidden`, visível só sob `data-pinned`. Larguras e posições medidas só no refresh, para o `onUpdate` não ler layout.
+  - **Teclado:** `focusin` num card leva a página (`scrollTo(top)` imediato do `SmoothScrollApi`) ao ponto do pin em que aquele card fica no início do trilho. Sem isso, o Tab focaria um link deslocado para fora da tela pelo `x`.
+- **Timeline (`Process.tsx`):**
+  - **Linha:** `scaleY` 0 → 1 em scrub, de `top 60%` a `bottom 60%` do rail, então a ponta fica sempre a 60% da tela. Estado inicial no gate CSS (`.js-motion [data-timeline-line]`); sem JS ou com reduce, a linha aparece completa.
+  - **Destaque das etapas:** uma camada `bg-brand` atrás do número entra por `opacity` quando a ponta chega ao centro do círculo (`toggleActions: 'play none none reverse'`). O `start` usa `offsetTop`, que ignora o `y` do reveal da etapa. O número é branco nos dois estados (21:1 sobre preto, 8,4:1 sobre carmim), então o destaque não depende de cor de texto nem baixa o contraste.
+  - Só `MEDIA.motionOk` como condição: a timeline é igual no desktop e no mobile.
+
 ## ADR-010 — Componentes: shadcn/Radix e 21st.dev caso a caso
 **Data:** 2026-10-20 · **Status:** Aceita
 

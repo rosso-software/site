@@ -378,52 +378,54 @@ Sessão nova, mesma branch `sprint-3/animacoes`. Ler antes o Registro de execuç
 ### Checklist
 
 #### Portfólio (`portfolio/Portfolio.tsx`)
-- [ ] Trilho horizontal só com movimento permitido: classes `lg:motion-safe:` (flex, `w-[34rem]`, snap, `overflow-x-auto`). Com reduce no desktop, vira a grade de 2 colunas; sem JS no desktop, mantém o scroll nativo do Sprint 2.
-- [ ] `isDesktop && !reduceMotion`:
-  - o JS marca `data-pinned` no `[data-portfolio-pin]`, e o CSS troca `overflow-x-auto` por `visible`; o cleanup do `mm.add` remove a marca;
+- [x] Trilho horizontal só com movimento permitido: classes `lg:motion-safe:` (flex, `w-[34rem]`, snap, `overflow-x-auto`). Com reduce no desktop, vira a grade de 2 colunas; sem JS no desktop, mantém o scroll nativo do Sprint 2.
+- [x] `isDesktop && !reduceMotion`:
+  - o JS marca `data-pinned` no `[data-portfolio-pin]`, e o CSS troca `overflow-x-auto` por `visible`; o cleanup remove a marca;
   - pin + `x` de 0 a `-(track.scrollWidth - track.clientWidth)` com scrub, `ease: 'none'`;
   - `end` proporcional à distância, `invalidateOnRefresh: true`;
   - `start` ajustado no navegador para não ficar sob o header.
-- [ ] Mobile/reduce: lista sem pin (só os reveals da 3a).
-- [ ] "Ver projeto" acessível por teclado durante o pin:
+- [x] **Guarda de distância (ajuste do titular):** se o trilho cabe inteiro (`distância <= 0`), sem pin e sem `data-pinned`. Conferido de novo depois de cada refresh do ScrollTrigger (resize incluído), criando ou desfazendo o pin.
+- [x] **Indicador de progresso (ajuste do titular):** contador "01 / 04" + barra fina carmim (`scaleX`), `aria-hidden`, só com o pin ativo.
+- [x] Mobile/reduce: lista sem pin (só os reveals da 3a).
+- [x] "Ver projeto" acessível por teclado durante o pin:
   - `focusin` no trilho → `scrollTo(st.start + progresso × (st.end − st.start))`;
   - novo `scrollTo(top)` imediato no `SmoothScrollApi` (Lenis `immediate` ou `window.scrollTo`).
-- [ ] Conferir as posições dos triggers das seções depois do pin (Process, Preços, …). Se preciso, `refreshPriority`/`ScrollTrigger.sort()`.
+- [x] Conferir as posições dos triggers das seções depois do pin (Process, Preços, …): `refreshPriority: 1` no pin.
 
 #### Como funciona (`process/Process.tsx`)
-- [ ] `[data-timeline-line]`: `scaleY` 0 → 1 (`transform-origin: top`) com scrub ao longo da lista (`top 60%` → `bottom 60%`).
-- [ ] Destaque da etapa quando a linha passa, sem baixar o contraste do texto:
+- [x] `[data-timeline-line]`: `scaleY` 0 → 1 (`transform-origin: top`) com scrub ao longo da lista (`top 60%` → `bottom 60%`).
+- [x] Destaque da etapa quando a linha passa, sem baixar o contraste do texto:
   - camada `bg-brand` dentro do círculo do número, com `opacity` 0 → 1 (`toggleActions: 'play none none reverse'`);
   - número em `text-fg`, com bom contraste nos dois estados (21:1 sobre preto, 8,4:1 sobre carmim).
-- [ ] Reduce/sem JS: linha completa, sem preenchimento.
+- [x] Reduce/sem JS: linha completa, sem preenchimento.
 
 #### Verificação de qualidade
-- [ ] StrictMode: `ScrollTrigger.getAll().length` estável ao navegar/redimensionar.
-- [ ] Redimensionar entre desktop e mobile alterna pin ↔ lista sem quebrar.
-- [ ] Performance: gravação no DevTools sem layout thrashing evidente; scroll do pin sem long tasks recorrentes.
-- [ ] Sem erros de hidratação.
-- [ ] **Teste em dispositivo real (titular, Android)**, se ainda não foi feito na 3a: header com blur, Lenis, intro de marca; agora também o portfólio (lista) e a timeline no celular.
+- [x] StrictMode: `ScrollTrigger.getAll().length` estável ao navegar/redimensionar.
+- [x] Redimensionar entre desktop e mobile alterna pin ↔ lista sem quebrar.
+- [x] Performance: sem long tasks nem frames acima de 50ms rolando o pin com a roda (Lenis).
+- [x] Sem erros de hidratação.
+- [ ] **Teste em dispositivo real (titular, antes do merge):** Android pela URL de preview (intro, header com blur, Lenis, menu, portfólio em lista, timeline) e, se possível, Safari/iPhone.
 
 #### Fechamento
-- [ ] `npm run build` + `npm run lint` sem erros.
-- [ ] Atualizar ADR-009 (pin/timeline), Registro de execução, verificação de segredos, lista de commits e PR.
+- [x] `npm run build` + `npm run lint` sem erros.
+- [x] Atualizar ADR-009 (pin/timeline), Registro de execução, verificação de segredos, lista de commits e PR.
 
 ### Critérios de aceite (3b)
-- [ ] Portfólio: rolagem horizontal fixada no desktop; lista vertical no mobile e com reduced motion.
-- [ ] Tab até "Ver projeto" durante o pin deixa o link visível na tela.
-- [ ] A linha da timeline acompanha o scroll; as etapas ganham destaque quando a linha passa.
-- [ ] Com reduced motion emulado e sem JS: todo o conteúdo visível, sem pin.
-- [ ] Build e lint sem erros.
+- [x] Portfólio: rolagem horizontal fixada no desktop; lista vertical no mobile e com reduced motion.
+- [x] Tab até "Ver projeto" durante o pin deixa o link visível na tela.
+- [x] A linha da timeline acompanha o scroll; as etapas ganham destaque quando a linha passa.
+- [x] Com reduced motion emulado e sem JS: todo o conteúdo visível, sem pin.
+- [x] Build e lint sem erros.
 
 ### Commits previstos (3b)
 ```bash
-git add src/components/portfolio/ src/providers/ src/hooks/useSmoothScroll.ts
+git add src/components/portfolio/Portfolio.tsx src/providers/ src/lib/format.ts
 git commit -m "feat: adiciona rolagem horizontal no portfólio"
 
-git add src/components/process/
+git add src/components/process/Process.tsx src/styles/global.css
 git commit -m "feat: anima linha do tempo com o scroll"
 
-git add docs/sprints/sprint-3.md docs/decisions.md
+git add CLAUDE.md docs/brief.md docs/decisions.md docs/sprints/sprint-3.md
 git commit -m "docs: registra execução do sprint 3b"
 
 git push
@@ -431,13 +433,53 @@ git push
 ```
 
 ### Registro de execução (3b)
-> Preenchido ao fim da 3b.
 
-- **Data:**
+- **Data:** 2026-10-27
 - **Feito:**
+  - **`scrollTo(top)`** no `SmoothScrollApi`: salto imediato (Lenis `immediate: true` ou `window.scrollTo` com `behavior: 'instant'`).
+  - **Portfólio fixado** (`createHorizontalScroll` em `Portfolio.tsx`):
+    - layout horizontal só sob `lg:motion-safe:`; com reduce no desktop, grade de 2 colunas (528px cada);
+    - `data-pinned` no wrapper (marcado antes de criar o trigger) troca o trilho para `overflow-x: visible`, `snap-none` e `pb-0` (variantes `group-data-pinned/pin:`);
+    - pin + `x` com scrub 1:1 (`end: +=distância`), `invalidateOnRefresh`, `refreshPriority: 1`;
+    - `start` centraliza o trilho na área abaixo do header (`--spacing-header`), nunca a menos de 24px dele. A 1440×900, o trilho fica a 152px do topo.
+  - **Guarda de distância:** sem overflow (`scrollWidth − clientWidth <= 0`), não há pin nem `data-pinned`. Depois de cada `refresh` do ScrollTrigger, um `requestAnimationFrame` confere de novo; se a condição mudou, cria ou desfaz o pin e pede mais um `refresh` (que então não muda nada).
+  - **Indicador de progresso:** contador "01 / 04" (card mais visível / total, `tabular-nums`) à esquerda e barra de 1px à direita (trilho `border`, preenchimento `brand` por `scaleX` via `quickSetter`). Os dois juntos numa linha só, abaixo do trilho e fixados com ele. **Por que os dois:** a barra mostra o avanço contínuo do scrub (quanto falta rolar), e o contador dá a posição discreta, que a barra sozinha não diz; numa linha de 1px + texto pequeno em `muted`, o conjunto continua discreto e não compete com os cards. As larguras e posições dos cards são medidas só no refresh, então o `onUpdate` não lê layout; o texto do contador só é escrito quando o card muda. `aria-hidden` (a navegação real são os links); invisível sem JS, com reduce e no mobile (só aparece sob `data-pinned`).
+  - **Foco:** `focusin` num card leva a página ao ponto do pin em que aquele card fica no início do trilho.
+  - **Timeline** (`Process.tsx`): linha com `scaleY` em scrub (ponta sempre a 60% da tela); um trigger por etapa, com `start` no centro do círculo calculado por `offsetTop` (ignora o `y` do reveal); camada `bg-brand` com `opacity` (0,6s, `power3.out`, reverte ao voltar). Número em `text-fg` nos dois estados. Gate CSS: `.js-motion [data-timeline-line] { transform: scaleY(0) }`.
 - **Ajustes de timing/ease decididos:**
+  - **Pin:** `scrub: true` (sem atraso: o Lenis já suaviza a rolagem), `ease: 'none'`, distância vertical = horizontal (1184px a 1440).
+  - **Timeline:** ponta em 60% da altura da tela; destaque com `DURATION.fast` (0,6s) e `EASE.out`.
 - **Problemas encontrados** (pin, StrictMode, foco):
+  - **`gsap.quickSetter` é tipado como `Function`:** cast para `(value: number) => void`.
+  - **Ordem dos triggers:** quando o `matchMedia` recria o pin (voltar ao desktop), ele nasce depois dos triggers de Process/Preços. Com `refreshPriority: 1`, o pin é recalculado primeiro e o espaçamento dele entra nas posições de baixo. Verificado: a linha marca 0,5 no meio do trilho antes e depois de 390 → 1440 → 768 → 1440 → 1280 → 1440.
+  - **Criar/desfazer o pin dentro do evento `refresh`** deixaria as posições abaixo dele defasadas: por isso a checagem roda no frame seguinte e pede um novo `refresh` só quando muda algo.
+  - **2560px ainda tem pin:** o container é limitado a `max-w-6xl`, então o trilho transborda 1184px em qualquer largura. A guarda foi testada com cards estreitados por CSS (mock).
+  - **Foco:** sem problemas. O link "Ver projeto" (FinControl, card 2) fica visível tanto pelo Tab a partir do topo quanto com o foco dado no fim do pin (a página volta para o ponto em que o card está no início do trilho).
 - **Desvios do plano:**
-- **Pendências para o próximo sprint:**
+  - **Ajustes do titular** na aprovação do plano: guarda de distância e indicador de progresso.
+  - `formatCounter` em `lib/format.ts` (zero à esquerda do contador).
+  - O trilho ganhou `relative` (os `offsetLeft` dos cards passam a ser relativos a ele) e o rail da linha ganhou `data-timeline-rail` (é o trigger da linha e dos destaques).
+  - Commits: `src/lib/format.ts` entra no commit do portfólio e `src/styles/global.css` no da timeline; `CLAUDE.md` e `docs/brief.md` no de docs.
+- **Verificação (Playwright/Chromium headless, fora do repo, contra `npm run preview` e o dev em StrictMode):**
+  - **Desktop 1440×900:**
+    - pin no topo a 152px (centralizado abaixo do header de 72px); `x` de 0 a −1184 linear com o scroll; contador 01 → 02 → 03 → 04 e barra 0 → 1;
+    - fim do pin: o trilho volta a rolar com a página, `x` parado em −1184.
+  - **Timeline:** `scaleY` 0,500 com a ponta no meio do rail; etapas 1–2 acesas no meio, 1–4 depois do fim, 0 ao voltar (reverse).
+  - **Preços depois do pin:** os dois primeiros reveals disparam 40px depois de cruzar 85% da tela (posições corretas com o espaçamento do pin).
+  - **Teclado:** Tab a partir do topo chega a "Ver projeto" com o link em (202, 707)–(299, 727), dentro da tela; foco dado no fim do pin leva a página de volta e o link fica no mesmo lugar.
+  - **Resize 1440 → 390 → 1440 → 768 → 1440 → 2560 → 1440:** `data-pinned` e `.pin-spacer` só no desktop; mobile em grade de 1 coluna, indicador `display: none`; nenhum elemento na tela fica escondido.
+  - **Guarda de distância (mock: cards de 10rem):** aplicado em tempo de execução + resize → pin e `data-pinned` somem, indicador `none`, `x` 0; mock removido + resize → pin recriado e funcionando (a meio caminho, `x` −752, contador 03). Mock já no HTML do carregamento → sem pin desde o início.
+  - **Reduced motion (desktop):** grade `528px 528px`, sem pin, linha completa, nenhuma etapa acesa, indicador oculto, 0 elementos escondidos.
+  - **Sem JS (desktop):** trilho `flex` com `overflow-x: auto` (scroll nativo do Sprint 2), linha completa, indicador oculto, 0 escondidos.
+  - **Mobile 390:** grade de 1 coluna, sem pin, indicador oculto, linha desenhada pelo scroll.
+  - **StrictMode (dev):** 49 ScrollTriggers no carregamento (43 + pin + linha + 4 etapas). Os reveals `once` saem conforme disparam; depois disso, 35 no desktop e 34 no mobile, estáveis em todos os resizes (a diferença é o pin).
+  - **Performance:** 70 passos de roda (Lenis) atravessando o pin: 0 long tasks (também 0 no carregamento) e 0 frames acima de 50ms em 510.
+  - **Console:** sem erros nem avisos (preview e dev).
+- **Pendências (titular, antes do merge):**
+  - **Android**, pela URL de preview da branch: intro (desenho, cortina, pular por toque), header com blur, Lenis, menu mobile, portfólio em lista e timeline.
+  - **Safari/iPhone**, se possível (o WebKit do Playwright não roda aqui sem as libs do sistema).
+  - Lighthouse mobile com tudo ativo fica para o Sprint 5 (polimento).
 - **Build / lint:**
-- **URL de preview:**
+  - `npm run build`: OK. CSS 36,4 KB (7,5 KB gzip; +0,2 KB), JS `main` 45,2 KB (15,1 KB gzip; +1,1 KB), `mount` 147,3 KB gzip (igual); `prerender: index.html`, `prerender: privacidade.html`.
+  - `npm run lint`: ESLint sem erros/avisos, `tsc -b` OK, Prettier OK.
+- **URL de preview:** gerada pelo Workers Builds depois do push da branch (aparece no check do PR e no painel do Workers).
