@@ -1,6 +1,18 @@
+/** A piece of a headline line; `emphasis` renders it in carmine italic. */
+export type HeadlineSegment = {
+  text: string
+  emphasis?: boolean
+}
+
 /** Hero copy (brief §4, headline chosen in planning). */
 export type HeroData = {
-  title: string
+  /** Small uppercase line above the headline (uppercased by CSS). */
+  eyebrow: string
+  /**
+   * Headline split into the lines it breaks on at desktop widths (`lg`).
+   * Smaller screens wrap it naturally. Read in order, it is the full sentence.
+   */
+  titleLines: HeadlineSegment[][]
   subtitle: string
   primaryCta: string
   secondaryCta: string
@@ -9,7 +21,13 @@ export type HeroData = {
 }
 
 export const hero: HeroData = {
-  title: 'Do primeiro clique ao pedido fechado: sites e sistemas feitos para vender.',
+  eyebrow: 'Rosso Software — sites, sistemas & automações',
+  titleLines: [
+    [{ text: 'Do primeiro clique' }],
+    [{ text: 'ao ' }, { text: 'pedido fechado', emphasis: true }, { text: ':' }],
+    [{ text: 'sites e sistemas' }],
+    [{ text: 'feitos para vender.' }],
+  ],
   subtitle:
     'Landing pages com animação, sistemas sob medida e suporte contínuo, do briefing à manutenção.',
   primaryCta: 'Chamar no WhatsApp',
