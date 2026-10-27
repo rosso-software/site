@@ -15,17 +15,14 @@ import { buildWhatsAppUrl } from '@/lib/whatsapp'
 /** Gap between the hero items revealed after the headline. */
 const HERO_STAGGER = 0.12
 
-/** Maximum drift of the background grid toward the pointer, in px. */
-const GRID_POINTER_SHIFT = 12
-
 /**
  * Section 00: typographic hero (ADR-018). Eyebrow, headline with a carmine
  * italic highlight, calls to action, over a thin technical grid.
  *
  * Motion: the eyebrow, subtitle, CTAs and scroll hint (`data-hero-reveal`)
  * come in on load, or when the brand intro uncovers the page. The `h1` is
- * never hidden: it is the LCP element (ADR-009). The grid drifts with the
- * scroll, and toward the pointer on desktop.
+ * never hidden: it is the LCP element (ADR-009). The background grid
+ * (`HeroGrid`) owns its own motion.
  */
 export function Hero() {
   const handleSectionClick = useSectionLinkHandler()
@@ -76,36 +73,6 @@ export function Hero() {
             scrub: true,
           },
         })
-
-        // The grid moves slower than the page, for a hint of depth.
-        gsap.to('[data-hero-grid-scroll]', {
-          yPercent: 8,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sectionRef.current,
-            start: 'top top',
-            end: 'bottom top',
-            scrub: true,
-          },
-        })
-      })
-
-      // Pointer drift only with a mouse or trackpad on desktop.
-      mm.add(`${MEDIA.motionOk} and ${MEDIA.desktop} and ${MEDIA.finePointer}`, () => {
-        const section = sectionRef.current
-        const grid = section?.querySelector('[data-hero-grid-pointer]')
-        if (!section || !grid) return
-
-        const toX = gsap.quickTo(grid, 'x', { duration: DURATION.base, ease: 'power3' })
-        const toY = gsap.quickTo(grid, 'y', { duration: DURATION.base, ease: 'power3' })
-        // The hero fills the viewport, so the viewport size stands in for the
-        // section's and no layout is read on every move.
-        const onPointerMove = (event: PointerEvent) => {
-          toX((event.clientX / window.innerWidth - 0.5) * 2 * GRID_POINTER_SHIFT)
-          toY((event.clientY / window.innerHeight - 0.5) * 2 * GRID_POINTER_SHIFT)
-        }
-        section.addEventListener('pointermove', onPointerMove)
-        return () => section.removeEventListener('pointermove', onPointerMove)
       })
     },
     { scope: sectionRef },

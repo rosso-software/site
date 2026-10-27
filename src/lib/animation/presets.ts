@@ -50,9 +50,15 @@ export const MEDIA = {
   finePointer: '(hover: hover) and (pointer: fine)',
 } as const
 
-/** Conditions passed to `mm.add(MOTION_CONDITIONS, (ctx) => …)` in every section. */
+/**
+ * Conditions passed to `mm.add(MOTION_CONDITIONS, (ctx) => …)` in every section.
+ * `gsap.matchMedia` only calls the function when at least one condition
+ * matches: `motionOk` and `reduceMotion` are complementary, so one of them
+ * always does (without it, mobile with motion allowed would match nothing).
+ */
 export const MOTION_CONDITIONS = {
   isDesktop: MEDIA.desktop,
+  motionOk: MEDIA.motionOk,
   reduceMotion: MEDIA.reducedMotion,
 } as const
 
