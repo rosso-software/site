@@ -63,6 +63,11 @@ export function SmoothScrollProvider({ children }: Props) {
         history.pushState(null, '', `#${id}`)
         return true
       },
+      scrollTo(top) {
+        const lenis = lenisRef.current
+        if (lenis) lenis.scrollTo(top, { immediate: true })
+        else window.scrollTo({ top, behavior: 'instant' })
+      },
       stop() {
         stoppedRef.current = true
         lenisRef.current?.stop()
