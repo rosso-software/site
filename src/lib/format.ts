@@ -10,3 +10,8 @@ export function formatBRL(amount: number): string {
   // wraps away from the number.
   return BRL.format(amount)
 }
+
+/** Two-digit counter, e.g. `4` → "04" (portfolio progress, "01 / 04"). */
+export function formatCounter(value: number): string {
+  return String(value).padStart(2, '0')
+}
