@@ -7,15 +7,23 @@
     <meta name="color-scheme" content="dark" />
     <!-- Marks motion-enabled visits before first paint, so animated elements can
          start hidden without flashing (only when JS runs and motion is allowed).
-         Safety net: if the app has not set data-motion-ready within 4s (JS failed
-         or is too slow), the class goes away and the content shows unanimated.
-         See src/lib/animation/motionGate.ts. -->
+         First visit of the session without a URL hash: .js-intro shows the brand
+         intro overlay (ADR-018). Safety net: if the app has not set
+         data-motion-ready within 4s (JS failed or is too slow), both classes go
+         away and the content shows unanimated. See src/lib/animation/motionGate.ts. -->
     <script>
       if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
         var root = document.documentElement
         root.classList.add('js-motion')
+        try {
+          if (!location.hash && !sessionStorage.getItem('rosso:intro-seen')) {
+            root.classList.add('js-intro')
+          }
+        } catch (e) {}
         setTimeout(function () {
-          if (!root.hasAttribute('data-motion-ready')) root.classList.remove('js-motion')
+          if (!root.hasAttribute('data-motion-ready')) {
+            root.classList.remove('js-motion', 'js-intro')
+          }
         }, 4000)
       }
     </script>

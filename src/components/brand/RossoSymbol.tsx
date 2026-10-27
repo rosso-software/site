@@ -15,7 +15,7 @@ type Props = {
    */
   title?: string
   ref?: Ref<SVGSVGElement>
-  /** Refs to each letterform path, used by the hero draw animation (`getTotalLength()`). */
+  /** Refs to each letterform path, used by the brand intro draw (`getTotalLength()`). */
   pathRefs?: Partial<Record<SymbolPart, Ref<SVGPathElement>>>
 }
 

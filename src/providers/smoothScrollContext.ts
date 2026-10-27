@@ -6,7 +6,7 @@ export type SmoothScrollApi = {
    * Returns false if the section is not on this page.
    */
   scrollToSection: (id: string) => boolean
-  /** Pauses smooth scrolling (e.g. while a modal is open). */
+  /** Pauses smooth scrolling (e.g. while a modal or the intro is open), even before Lenis exists. */
   stop: () => void
   /** Resumes smooth scrolling. */
   start: () => void

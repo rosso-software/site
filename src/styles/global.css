@@ -1,22 +1,36 @@
 @import 'tailwindcss';
 
-/* Fonts: self-hosted, latin subset only (brief §7). */
+/* Fonts: self-hosted, latin subset only (brief §7). Outfit is only the logo wordmark. */
 @import '@fontsource/outfit/latin-400.css';
-@import '@fontsource/outfit/latin-500.css';
 
 /* Lenis base styles (html.lenis height, stopped state, data-lenis-prevent). */
 @import 'lenis/dist/lenis.css';
 
 /*
- * @fontsource-variable/inter ships every subset in one CSS file. Declaring the
- * latin face by hand keeps the other subsets out of the build output.
+ * Inter with the optical size axis (opsz + wght): with `font-optical-sizing:
+ * auto` (the default) large headings get the "Inter Display" cut and body
+ * text the text cut, from the same file. The italic is a true italic.
+ * @fontsource-variable/inter ships every subset in one CSS file; declaring
+ * the latin faces by hand keeps the other subsets out of the build output.
  */
 @font-face {
   font-family: 'Inter Variable';
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2')
+  src: url('@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2')
+    format('woff2-variations');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/inter/files/inter-latin-opsz-italic.woff2')
     format('woff2-variations');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
@@ -35,11 +49,14 @@
   /* Only for small carmine text and the focus ring: #9b111e on black is 2.5:1. */
   --color-brand-light: #e05561;
 
-  --font-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  /* Headings use Inter Display (Inter's opsz axis, ADR-018); Outfit is only the logo. */
+  --font-display: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-logo: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 
-  /* Display headings: slightly tight tracking (brand guide). */
-  --tracking-display: -0.02em;
+  /* Display headings: tight tracking; the hero h1 goes tighter at its size. */
+  --tracking-display: -0.025em;
+  --tracking-hero: -0.04em;
 
   /* Fixed header height (border included). Also the anchor offset via scroll-margin-top. */
   --spacing-header: 4.5rem;
@@ -100,10 +117,26 @@
   }
 }
 
+/*
+ * Hero background (ADR-018): thin 1px grid that reads as "technical" without
+ * competing with the headline. The radial mask keeps it in the center and
+ * fades it out toward the edges.
+ */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, var(--color-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-border) 1px, transparent 1px);
+  background-position: center;
+  background-size: 4rem 4rem;
+  mask-image: radial-gradient(ellipse 60% 55% at 50% 45%, black, transparent);
+}
+
 @layer base {
   html {
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    /* Locking the scroll (intro, menu) never makes the layout jump sideways. */
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -134,10 +167,34 @@
    * Motion gate (src/lib/animation/motionGate.ts): initial states of entrance
    * animations, hidden before first paint and only when JS runs (`.js-motion`).
    * Inside the media query, so turning reduced motion on later shows everything.
-   * The hero symbol paths stay hidden until JS measures them for the draw.
    */
   @media (prefers-reduced-motion: no-preference) {
-    .js-motion :is([data-reveal], [data-hero-reveal], [data-hero-symbol] path) {
+    .js-motion :is([data-reveal], [data-hero-reveal]) {
+      opacity: 0;
+    }
+  }
+
+  /*
+   * Brand intro (ADR-018). The overlay is prerendered but only exists under
+   * `.js-intro` (first visit of the session, set in the <head> of index.html):
+   * without JS, with reduced motion or on later visits it is never shown.
+   * No `hidden` utility on the element: the utilities layer would win over
+   * this base rule. The symbol paths stay hidden until JS measures them.
+   */
+  [data-intro] {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .js-motion.js-intro {
+      overflow: hidden;
+    }
+
+    .js-motion.js-intro [data-intro] {
+      display: flex;
+    }
+
+    [data-intro] path {
       opacity: 0;
     }
   }
