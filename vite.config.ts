@@ -12,6 +12,11 @@ export default defineConfig({
   // Keeps the env names from the brief (ADR-014): PUBLIC_* values are inlined
   // at build time, so they must be set as build variables in Workers Builds.
   envPrefix: ['VITE_', 'PUBLIC_'],
+  // Vite's default CORS echoes localhost origins on every response, /api/*
+  // included. Off, so dev and preview behave like production, where the
+  // Worker sends no CORS headers at all (ADR-019).
+  server: { cors: false },
+  preview: { cors: false },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

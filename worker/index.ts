@@ -3,25 +3,42 @@
  * static assets are served by the platform before the Worker runs.
  */
 
-const json = (body: unknown, status = 200): Response =>
-  Response.json(body, {
-    status,
-    headers: { 'Cache-Control': 'no-store' },
-  })
+import { handleContact } from './contact'
+import { json } from './http'
+import { logEvent } from './log'
+
+type Handler = (request: Request, env: Env) => Response | Promise<Response>
+
+/** Routes by path, then by method, so a known path with the wrong method answers 405. */
+const ROUTES: Readonly<Record<string, Partial<Record<string, Handler>>>> = {
+  '/api/health': { GET: () => json({ ok: true }) },
+  '/api/contact': { POST: handleContact },
+}
 
 export default {
-  fetch(request): Response {
+  async fetch(request, env): Promise<Response> {
     const { pathname } = new URL(request.url)
 
     try {
-      if (pathname === '/api/health' && request.method === 'GET') {
-        return json({ ok: true })
+      const methods = ROUTES[pathname]
+      if (!methods) return json({ ok: false, error: 'Não encontrado.' }, 404)
+
+      const handler = methods[request.method]
+      if (!handler) {
+        return json({ ok: false, error: 'Método não permitido.' }, 405, {
+          Allow: Object.keys(methods).join(', '),
+        })
       }
 
-      return json({ ok: false, error: 'Não encontrado.' }, 404)
+      return await handler(request, env)
     } catch (error) {
-      // Internal details go to the logs only, never to the client.
-      console.error('Unhandled worker error', error)
+      // Only the error name: messages (e.g. from JSON.parse) can quote the request body.
+      logEvent({
+        route: pathname,
+        status: 500,
+        reason: 'unhandled',
+        code: error instanceof Error ? error.name : 'unknown',
+      })
       return json({ ok: false, error: 'Erro interno. Tente novamente mais tarde.' }, 500)
     }
   },

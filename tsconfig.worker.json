@@ -18,7 +18,13 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true,
-    "noUncheckedIndexedAccess": true
+    "noUncheckedIndexedAccess": true,
+
+    // The contact schema and labels are shared with the app (src/). Imported
+    // files are type-checked here too, so they must not use DOM APIs.
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["worker"]
 }
