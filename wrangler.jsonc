@@ -12,6 +12,44 @@
   "vars": {
     "CONTACT_TO_EMAIL": "contato@rossosoftware.com",
     "CONTACT_FROM_EMAIL": "site@rossosoftware.com",
+    // Origins allowed to POST /api/contact (comma-separated). `https://*.<domain>`
+    // matches any subdomain: the workers.dev entry covers the Worker and its
+    // Preview URLs. localhost is accepted only when the Worker itself runs on
+    // localhost (dev/preview), see worker/origin.ts.
+    "ALLOWED_ORIGINS": "https://rossosoftware.com,https://www.rossosoftware.com,https://*.rosso-software.workers.dev",
+  },
+  // Declared secrets replace the .dev.vars/.env inference of `wrangler types`
+  // and make `vite dev` warn when one is missing. Values: .dev.vars locally,
+  // `wrangler secret put` in production.
+  "secrets": {
+    "required": ["RESEND_API_KEY", "TURNSTILE_SECRET_KEY"],
+  },
+  "ratelimits": [
+    {
+      // Per-IP limit on POST /api/contact. The binding only supports 10 s or
+      // 60 s windows and counts per Cloudflare location (ADR-008).
+      "name": "CONTACT_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": { "limit": 2, "period": 60 },
+    },
+  ],
+  // Worker Previews do not inherit production settings: vars and bindings are
+  // repeated here. Secrets are not accepted in this block (wrangler 4.154):
+  // set them with `wrangler preview base-config secret put`. Separate
+  // namespace, so previews never share production counters.
+  "previews": {
+    "vars": {
+      "CONTACT_TO_EMAIL": "contato@rossosoftware.com",
+      "CONTACT_FROM_EMAIL": "site@rossosoftware.com",
+      "ALLOWED_ORIGINS": "https://*.rosso-software.workers.dev",
+    },
+    "ratelimits": [
+      {
+        "name": "CONTACT_RATE_LIMITER",
+        "namespace_id": "1002",
+        "simple": { "limit": 2, "period": 60 },
+      },
+    ],
   },
   "observability": {
     "enabled": true,
