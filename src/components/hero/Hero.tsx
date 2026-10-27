@@ -1,6 +1,6 @@
-import { useRef } from 'react'
+import { Fragment, useRef } from 'react'
 
-import { RossoSymbol } from '@/components/brand/RossoSymbol'
+import { HeroGrid } from '@/components/hero/HeroGrid'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { hero } from '@/data/hero'
@@ -8,58 +8,48 @@ import { sections } from '@/data/sections'
 import { site } from '@/data/site'
 import { useSectionLinkHandler } from '@/hooks/useSmoothScroll'
 import { gsap, useGSAP } from '@/lib/animation/gsap'
-import { isMotionGateActive } from '@/lib/animation/motionGate'
-import { DURATION, EASE, MEDIA, REVEAL_FROM, REVEAL_TO } from '@/lib/animation/presets'
+import { isIntroPending, isMotionGateActive, onIntroReveal } from '@/lib/animation/motionGate'
+import { DURATION, MEDIA, REVEAL_FROM, REVEAL_TO } from '@/lib/animation/presets'
 import { buildWhatsAppUrl } from '@/lib/whatsapp'
 
 /** Gap between the hero items revealed after the headline. */
 const HERO_STAGGER = 0.12
 
+/** Maximum drift of the background grid toward the pointer, in px. */
+const GRID_POINTER_SHIFT = 12
+
 /**
- * Section 00: headline, calls to action and the large outlined symbol.
+ * Section 00: typographic hero (ADR-018). Eyebrow, headline with a carmine
+ * italic highlight, calls to action, over a thin technical grid.
  *
- * Motion: the symbol is drawn stroke by stroke on load while the subtitle,
- * CTAs and scroll hint (`data-hero-reveal`) come in. The `h1` is never hidden:
- * it is the LCP element (ADR-009). On desktop the symbol drifts with the scroll.
+ * Motion: the eyebrow, subtitle, CTAs and scroll hint (`data-hero-reveal`)
+ * come in on load, or when the brand intro uncovers the page. The `h1` is
+ * never hidden: it is the LCP element (ADR-009). The grid drifts with the
+ * scroll, and toward the pointer on desktop.
  */
 export function Hero() {
   const handleSectionClick = useSectionLinkHandler()
   const portfolioId = sections.portfolio.id
 
   const sectionRef = useRef<HTMLElement>(null)
-  const rPathRef = useRef<SVGPathElement>(null)
-  const sPathRef = useRef<SVGPathElement>(null)
 
   useGSAP(
     () => {
       const mm = gsap.matchMedia()
 
-      // Intro. Depends only on the motion preference, so resizing never replays it.
+      // Entrance. Depends only on the motion preference, so resizing never replays it.
       mm.add(MEDIA.motionOk, () => {
         if (!isMotionGateActive()) return
 
-        const intro = gsap.timeline({ defaults: { ease: EASE.inOut } })
-        const paths = [rPathRef.current, sPathRef.current].filter((path) => path !== null)
-        paths.forEach((path, index) => {
-          // Dash as long as the path, offset by the same amount: fully hidden.
-          // Bringing the offset to 0 draws the stroke from its start.
-          const length = path.getTotalLength()
-          gsap.set(path, {
-            strokeDasharray: `${length} ${length}`,
-            strokeDashoffset: length,
-            opacity: 1,
-          })
-          // The "s" starts halfway through the "r".
-          const position = index === 0 ? 0 : `-=${DURATION.draw / 2}`
-          intro.to(path, { strokeDashoffset: 0, duration: DURATION.draw }, position)
-        })
-
-        intro.fromTo(
+        const waitForIntro = isIntroPending()
+        const entrance = gsap.timeline({ paused: waitForIntro })
+        entrance.fromTo(
           '[data-hero-reveal]',
           REVEAL_FROM,
           { ...REVEAL_TO, stagger: HERO_STAGGER },
-          0.3,
+          waitForIntro ? 0 : 0.3,
         )
+        if (waitForIntro) return onIntroReveal(() => entrance.play())
       })
 
       mm.add(MEDIA.motionOk, () => {
@@ -86,12 +76,10 @@ export function Hero() {
             scrub: true,
           },
         })
-      })
 
-      // Parallax only on desktop, where the symbol is large and beside the text.
-      mm.add(`${MEDIA.motionOk} and ${MEDIA.desktop}`, () => {
-        gsap.to('[data-hero-symbol]', {
-          yPercent: 20,
+        // The grid moves slower than the page, for a hint of depth.
+        gsap.to('[data-hero-grid-scroll]', {
+          yPercent: 8,
           ease: 'none',
           scrollTrigger: {
             trigger: sectionRef.current,
@@ -101,6 +89,24 @@ export function Hero() {
           },
         })
       })
+
+      // Pointer drift only with a mouse or trackpad on desktop.
+      mm.add(`${MEDIA.motionOk} and ${MEDIA.desktop} and ${MEDIA.finePointer}`, () => {
+        const section = sectionRef.current
+        const grid = section?.querySelector('[data-hero-grid-pointer]')
+        if (!section || !grid) return
+
+        const toX = gsap.quickTo(grid, 'x', { duration: DURATION.base, ease: 'power3' })
+        const toY = gsap.quickTo(grid, 'y', { duration: DURATION.base, ease: 'power3' })
+        // The hero fills the viewport, so the viewport size stands in for the
+        // section's and no layout is read on every move.
+        const onPointerMove = (event: PointerEvent) => {
+          toX((event.clientX / window.innerWidth - 0.5) * 2 * GRID_POINTER_SHIFT)
+          toY((event.clientY / window.innerHeight - 0.5) * 2 * GRID_POINTER_SHIFT)
+        }
+        section.addEventListener('pointermove', onPointerMove)
+        return () => section.removeEventListener('pointermove', onPointerMove)
+      })
     },
     { scope: sectionRef },
   )
@@ -109,17 +115,41 @@ export function Hero() {
     <section
       ref={sectionRef}
       aria-labelledby="hero-titulo"
-      className="relative flex min-h-svh flex-col pt-header"
+      className="relative isolate flex min-h-svh flex-col pt-header"
     >
-      <Container className="grid flex-1 items-center gap-12 py-16 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
-        <div className="order-2 space-y-8 lg:order-1">
+      <HeroGrid />
+
+      <Container className="flex flex-1 flex-col justify-center gap-10 py-16 lg:gap-14">
+        <div className="space-y-6">
+          <p data-hero-reveal className="text-xs font-medium tracking-[0.2em] text-muted uppercase">
+            {hero.eyebrow}
+          </p>
           <h1
             id="hero-titulo"
-            className="max-w-4xl font-display text-4xl leading-[1.05] font-medium tracking-display text-balance sm:text-6xl lg:text-7xl"
+            className="font-display text-[clamp(3rem,8vw,7.5rem)] leading-[0.95] font-medium tracking-hero text-balance"
           >
-            {hero.title}
+            {hero.titleLines.map((line, lineIndex) => (
+              <Fragment key={line.map((segment) => segment.text).join('')}>
+                {/* Keeps the words apart in the accessible text when lines become blocks. */}
+                {lineIndex > 0 && ' '}
+                <span className="lg:block">
+                  {line.map((segment) =>
+                    segment.emphasis ? (
+                      <em key={segment.text} className="text-brand-light italic">
+                        {segment.text}
+                      </em>
+                    ) : (
+                      <Fragment key={segment.text}>{segment.text}</Fragment>
+                    ),
+                  )}
+                </span>
+              </Fragment>
+            ))}
           </h1>
-          <p data-hero-reveal className="max-w-2xl text-lg text-pretty text-muted sm:text-xl">
+        </div>
+
+        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <p data-hero-reveal className="max-w-xl text-lg text-pretty text-muted sm:text-xl">
             {hero.subtitle}
           </p>
           <div data-hero-reveal className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -142,16 +172,9 @@ export function Hero() {
             </Button>
           </div>
         </div>
-
-        <div data-hero-symbol className="order-1 lg:order-2">
-          <RossoSymbol
-            pathRefs={{ r: rPathRef, s: sPathRef }}
-            className="h-24 w-auto text-brand sm:h-32 lg:h-80 xl:h-96"
-          />
-        </div>
       </Container>
 
-      {/* Three layers so the intro, the scroll fade and the pulse never animate the same property. */}
+      {/* Three layers so the entrance, the scroll fade and the pulse never animate the same property. */}
       <div data-hero-hint>
         <Container className="pb-8">
           <p
