@@ -7,7 +7,8 @@ import { StrictMode, type ReactNode } from 'react'
 import { renderToString } from 'react-dom/server'
 
 import outfitUrl from '@fontsource/outfit/files/outfit-latin-400-normal.woff2?url'
-import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url'
+import interItalicUrl from '@fontsource-variable/inter/files/inter-latin-opsz-italic.woff2?url'
+import interUrl from '@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url'
 
 import { App } from '@/App'
 import { PrivacyPage } from '@/privacy/PrivacyPage'
@@ -26,7 +27,8 @@ export const pages: PrerenderPage[] = [
 ]
 
 /**
- * Fonts used above the fold, preloaded in every page. The `?url` imports
- * resolve to the same hashed files the client CSS references.
+ * Fonts used above the fold, preloaded in every page: Inter (text and the
+ * hero h1, whose highlight is italic) and Outfit 400 (logo in the header).
+ * The `?url` imports resolve to the same hashed files the client CSS references.
  */
-export const fontPreloads: string[] = [interUrl, outfitUrl]
+export const fontPreloads: string[] = [interUrl, interItalicUrl, outfitUrl]
