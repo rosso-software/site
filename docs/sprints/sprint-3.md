@@ -95,6 +95,8 @@ Tudo elegante, performático, acessível (reduced motion) e com cleanup correto.
 #### Grade de fundo do hero (`hero/HeroGrid.tsx`)
 - [x] Linhas finas (1px, `border`, a cada 4rem), com máscara radial e opacidade discreta. Sem bitmap.
 - [x] Parallax leve no scroll; reação ao mouse só no desktop com ponteiro fino. Só `transform`; desligado com reduced motion.
+- [x] **Ajuste de 2026-10-26:** grade um pouco mais visível (`--color-grid-line` #262626, máscara `65% 60%`).
+- [x] Traços em "cobra" (carmim, 4 células, 8 células/s) percorrendo as linhas da grade, pelas faixas livres em volta do texto (desktop 3 caminhos, mobile 2). Só `transform`/`opacity`; começam depois da intro; pausam fora da tela; invisíveis sem JS e com reduced motion.
 
 #### Header e menu
 - [x] Header: camada de fundo própria (`surface/80` + `backdrop-blur-md` + borda) com transição só de `opacity`.
@@ -163,7 +165,7 @@ git commit -m "docs: registra execução do sprint 3a"
 git push -u origin sprint-3/animacoes
 ```
 
-**Leva 2: revisão do hero (prevista).** A lista final é conferida contra o `git status` no fim da revisão.
+**Leva 2: revisão do hero.** Conferida contra o `git status` no fim da revisão.
 
 ```bash
 git add src/components/intro/ src/lib/animation/ src/providers/ index.html src/styles/global.css src/components/brand/RossoSymbol.tsx src/components/layout/PageShell.tsx src/components/layout/MobileMenu.tsx src/App.tsx
@@ -177,6 +179,18 @@ git commit -m "feat: refaz hero tipográfico com grade de fundo"
 
 git add CLAUDE.md docs/brief.md docs/decisions.md docs/sprints/sprint-3.md
 git commit -m "docs: registra revisão do hero no sprint 3a"
+
+git push
+```
+
+**Leva 3: traços na grade do hero (2026-10-26).**
+
+```bash
+git add src/components/hero/ src/lib/animation/presets.ts src/styles/global.css
+git commit -m "feat: adiciona traços animados na grade do hero"
+
+git add CLAUDE.md docs/brief.md docs/decisions.md docs/sprints/sprint-3.md
+git commit -m "docs: registra traços da grade no sprint 3a"
 
 git push
 # PR só no fim da 3b (a URL de preview da branch já serve para o teste no celular)
@@ -320,6 +334,40 @@ git push
   - Teste no Android, na URL de preview.
 - **Build / lint:**
   - `npm run build`: OK. Client: CSS 32,4 KB (7,0 KB gzip), JS `mount` 436,7 KB (147,3 KB gzip; +0,3 KB) + `main` 39,2 KB (12,9 KB gzip; +0,8 KB). Fontes: Inter opsz normal 72,9 KB + italic 79,7 KB + Outfit 400 14,0 KB (antes: Inter `wght` 48,3 KB + Outfit 400/500 27,6 KB). `prerender: index.html`, `prerender: privacidade.html`.
+  - `npm run lint`: ESLint sem erros/avisos, `tsc -b` OK, Prettier OK.
+
+
+#### Traços na grade (2026-10-26, ADR-018)
+- **Decisões do titular:**
+  - manter o itálico no preload;
+  - grade "bem pouco" mais visível;
+  - traços em carmim no estilo "cobra" (preferidos ao efeito sob o cursor).
+- **Feito:**
+  - `--color-grid-line` (#262626) e `--spacing-grid` (4rem) no `@theme`; máscara da grade `65% 60%`. Nas linhas da grade, a luminância medida subiu de 5–6 para 7–8 (de 255).
+  - `hero/gridTraces.ts`: tipos, 4 caminhos (`screens`: desktop, mobile ou ambos) e `toSegments`, que dispara erro em passo diagonal.
+  - `HeroGrid`: trilhos de 1px com barra deslizante, timeline por caminho dentro de uma timeline-mãe, início depois da intro e pausa fora da tela. O parallax e a deriva do ponteiro saíram do `Hero` para cá.
+- **Problemas encontrados:**
+  - **O token `--color-grid` gerava a utility `bg-grid` de cor** e pintava o fundo inteiro (a máscara virava um brilho cinza). Renomeado para `--color-grid-line`.
+  - **Mobile sem traços:** o `gsap.matchMedia` só chama a função quando alguma condição bate, e `{ isDesktop, reduceMotion }` não batia nada no mobile com movimento. `MOTION_CONDITIONS` ganhou `motionOk`.
+  - **Primeira versão quase invisível:** os traços passavam atrás do h1. Os caminhos foram refeitos pelas faixas livres e a cobra passou de 3 para 4 células, sólida em 60%.
+- **Verificação (Playwright/Chromium, contra `npm run preview`):**
+  - **Visual:** screenshots a 1440 e 390 mostram as cobras dobrando esquinas nas faixas livres (desktop: coluna à direita do h1, faixa acima do eyebrow, faixas abaixo do h1; mobile: topo e entre os CTAs e o hint).
+  - **Estilos das barras:** só `transform`/`opacity` (mais os resets `translate`/`rotate`/`scale` do GSAP e os tamanhos estáticos do React).
+  - **Fora da tela:** pausadas com o hero fora da tela, retomadas ao voltar.
+  - **Reduced motion e sem JS:** 22 barras com `opacity: 0`, sem `transform`.
+  - **Intro:** com a intro, as barras não se mexem antes da cortina.
+  - **Caminho inválido:** um passo diagonal dispara erro.
+  - **Regressão:** a bateria da intro (`verify.mjs`) passou inteira.
+  - **StrictMode:** 43 ScrollTriggers estáveis em 390/1440/768 (+1, o da visibilidade dos traços); console limpo.
+- **Lighthouse mobile** (4 execuções válidas; uma falhou sem relatório):
+  - LCP 4,82–5,06s (mediana ~5,0s; antes 4,97s);
+  - CLS 0;
+  - TBT 42–68ms;
+  - score 72–73.
+
+  Sem mudança relevante.
+- **Build / lint:**
+  - `npm run build`: OK. CSS 35,2 KB (7,3 KB gzip; +0,3 KB), JS `main` 41,8 KB (14,0 KB gzip; +1,1 KB), `mount` 147,3 KB gzip (igual); `prerender: index.html`, `prerender: privacidade.html`.
   - `npm run lint`: ESLint sem erros/avisos, `tsc -b` OK, Prettier OK.
 
 ---

@@ -76,7 +76,7 @@ Hero **tipográfico** (ADR-018), sem imagem e sem o símbolo (o logo fica no hea
   - tamanho fluido (`clamp(3rem, 8vw, 7.5rem)`).
 - **Subtítulo:** "Landing pages com animação, sistemas sob medida e suporte contínuo, do briefing à manutenção."
 - **CTAs:** "Chamar no WhatsApp" (principal, carmim) e "Ver portfólio" (secundário, outline, âncora `#portfolio`).
-- **Fundo:** grade de linhas finas com máscara radial e opacidade discreta, com parallax leve no scroll e reação ao mouse no desktop.
+- **Fundo:** grade de linhas finas com máscara radial e opacidade discreta, com parallax leve no scroll e reação ao mouse no desktop. Traços em carmim ("cobras") percorrem as linhas da grade como trilhas de circuito, pelas faixas livres em volta do texto (ADR-018).
 - **Intro de marca** (primeira visita da sessão): tela preta com o símbolo vazado **desenhado** (`getTotalLength()` + `stroke-dasharray`/`stroke-dashoffset`), desfeito e levantado como cortina, em até 2,5s.
   - Pulável por clique, toque ou tecla.
   - Não roda com reduced motion, sem JS ou com link direto para uma seção.
