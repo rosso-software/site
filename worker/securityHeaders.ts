@@ -13,3 +13,20 @@ export const BASE_SECURITY_HEADERS = {
 
 /** JSON responses load nothing and are never framed. */
 export const API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'"
+
+/** The only host meant to be indexed by search engines. */
+export const PRODUCTION_HOST = 'rossosoftware.com'
+
+/**
+ * workers.dev subdomain of the account: serves the Worker
+ * (`rosso-site.rosso-software.workers.dev`) and its Preview URLs. Test
+ * addresses must never show up in search results.
+ */
+export const WORKERS_DEV_DOMAIN = 'rosso-software.workers.dev'
+
+export const NOINDEX_HEADERS = { 'X-Robots-Tag': 'noindex, nofollow' } as const
+
+/** Everything except the production host (workers.dev, previews, localhost) is `noindex`. */
+export function isIndexableHost(hostname: string): boolean {
+  return hostname === PRODUCTION_HOST
+}
