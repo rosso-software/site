@@ -1,0 +1,21 @@
+# Weekly dependency updates (ADR-019). Minor and patch updates come grouped in
+# one PR per week; majors arrive one per PR, since they may need code changes
+# (see the version policy in ADR-002). Each PR gets a Workers Builds preview.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: America/Sao_Paulo
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      minor-e-patch:
+        update-types:
+          - minor
+          - patch
