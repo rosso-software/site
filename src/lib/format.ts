@@ -15,3 +15,13 @@ export function formatBRL(amount: number): string {
 export function formatCounter(value: number): string {
   return String(value).padStart(2, '0')
 }
+
+const LONG_DATE = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'UTC' })
+
+/**
+ * Long pt-BR date, e.g. `2026-10-28` → "28 de outubro de 2026". Read and
+ * formatted in UTC, so the prerendered page and the browser always agree.
+ */
+export function formatLongDate(isoDate: string): string {
+  return LONG_DATE.format(new Date(`${isoDate}T00:00:00Z`))
+}
