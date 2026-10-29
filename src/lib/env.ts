@@ -21,6 +21,24 @@ function readWhatsAppNumber(): string | undefined {
   return undefined
 }
 
+/**
+ * Public Turnstile site key (`0x4…` in production, `1x…` test keys in dev).
+ * Without it the contact form cannot be sent; the build also prints a
+ * prominent warning (vite.config.ts).
+ */
+function readTurnstileSiteKey(): string | undefined {
+  const value = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY?.trim()
+  if (value) return value
+
+  if (import.meta.env.DEV) {
+    console.warn(
+      '[env] PUBLIC_TURNSTILE_SITE_KEY ausente: o formulário de contato fica desativado.',
+    )
+  }
+  return undefined
+}
+
 export const env = {
   whatsappNumber: readWhatsAppNumber(),
+  turnstileSiteKey: readTurnstileSiteKey(),
 } as const
