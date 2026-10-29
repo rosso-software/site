@@ -41,9 +41,9 @@ export default defineConfig([
     languageOptions: { globals: globals.serviceworker },
   },
 
-  // Node: configs and build scripts
+  // Node: configs, build scripts and unit tests
   {
-    files: ['*.{js,ts}', 'scripts/**/*.ts'],
+    files: ['*.{js,ts}', 'scripts/**/*.ts', 'tests/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
 ])
