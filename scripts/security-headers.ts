@@ -32,6 +32,8 @@ const TURNSTILE = 'https://challenges.cloudflare.com'
 const INLINE_SCRIPT = /<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g
 const DATA_BLOCK = /\btype=["']application\/(?:ld\+)?json["']/
 const INLINE_STYLE = /<style[^>]*>([\s\S]*?)<\/style>/g
+/** Comments are dropped first: a comment that mentions a tag would throw the matches off. */
+const HTML_COMMENT = /<!--[\s\S]*?-->/g
 
 const sha256 = (content: string) =>
   `'sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}'`
@@ -42,7 +44,7 @@ async function collectHashes(): Promise<{ scripts: Set<string>; styles: Set<stri
   const pages = (await readdir(clientDir)).filter((file) => file.endsWith('.html'))
 
   for (const page of pages) {
-    const html = await readFile(path.join(clientDir, page), 'utf8')
+    const html = (await readFile(path.join(clientDir, page), 'utf8')).replace(HTML_COMMENT, '')
     for (const [, attributes = '', content = ''] of html.matchAll(INLINE_SCRIPT)) {
       if (!DATA_BLOCK.test(attributes) && content.trim()) scripts.add(sha256(content))
     }
