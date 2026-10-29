@@ -23,7 +23,7 @@ O repositório é **público** e também é portfólio de um dev fullstack em bu
 
 Regra de versões: usar sempre a **versão estável mais recente compatível entre si**, não a versão citada em briefings. Na instalação, confirme as versões (`npm view <pacote> version`), atualize esta tabela e registre as mudanças de API em `docs/decisions.md` (ADR-002).
 
-| Camada | Escolha | Versão instalada (2026-10-21) |
+| Camada | Escolha | Versão instalada (2026-10-21; Sprint 4 em 2026-10-27) |
 |---|---|---|
 | Build | Vite | 8.3.x |
 | UI | React + React DOM | 19.3.x |
@@ -33,28 +33,31 @@ Regra de versões: usar sempre a **versão estável mais recente compatível ent
 | Componentes | shadcn (Radix Dialog e Accordion) via pacote `radix-ui`, clsx, tailwind-merge | radix-ui 1.8.x · clsx 2.1.x · tailwind-merge 3.7.x |
 | Animação | gsap + @gsap/react (`useGSAP`) | 3.15.x / 2.1.x |
 | Scroll suave | lenis | 1.3.x |
-| Validação | zod | 4.6.x (Sprint 4) |
-| E-mail | resend | 6.x (Sprint 4) |
-| Anti-spam | Cloudflare Turnstile + honeypot | — |
-| Backend / deploy | Cloudflare Workers + static assets, via @cloudflare/vite-plugin e wrangler | 1.64.x / 4.151.x |
+| Validação | zod (modo `jitless`, por causa da CSP) | 4.6.x |
+| E-mail | resend | 6.35.x |
+| Anti-spam | Cloudflare Turnstile + honeypot + rate limit (binding `ratelimits`) | — |
+| Backend / deploy | Cloudflare Workers + static assets, via @cloudflare/vite-plugin e wrangler | 1.65.x / 4.154.x |
 | Pré-render | script próprio pós-build (`scripts/prerender.ts`, `renderToString`) | — (ADR-004, plano B) |
 | Imagens | vite-imagetools (AVIF/WebP + `<picture>`; usa o sharp) | 12.0.x (config em `imagetools.config.ts`) |
 | Fontes | @fontsource-variable/inter (eixo `opsz`: texto e títulos "Inter Display", itálico verdadeiro) · @fontsource/outfit (só o logo, peso 400) | 5.3.x (ADR-018) |
-| Testes | vitest | 5.x (Sprint 4) |
+| Testes | vitest (config própria em `vitest.config.ts`) | 5.0.x |
 | Lint / formatação | ESLint 10 (typescript-eslint, react-hooks, react-refresh, jsx-a11y-x) + Prettier (plugin Tailwind) | eslint 10.13 · typescript-eslint 8.72 · prettier 3.9 |
 
-Gerenciador de pacotes: **npm** (Node 24, fixado em `.nvmrc`).
+**Quarentena de dependências:** versão publicada há menos de ~7 dias só entra pelo PR do Dependabot (que já serve de período de espera e traz preview para testar). Exceção: vulnerabilidade crítica em código que vai para produção (Worker ou bundle do site), atualizada na hora em commit separado. Vulnerabilidade só em ferramenta de dev espera o Dependabot (registro no sprint).
+
+Gerenciador de pacotes: **npm 11.19** (`packageManager` no `package.json`, que o Workers Builds respeita) e Node 24 (`.nvmrc`).
 
 ## Comandos
 
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Vite dev server + Worker rodando no workerd (via @cloudflare/vite-plugin) |
-| `npm run build` | `tsc -b && vite build && node scripts/prerender.ts` (client + Worker + pré-render das páginas) |
+| `npm run build` | `tsc -b && vite build && node scripts/prerender.ts && node scripts/security-headers.ts && npm run check:secrets` (client + Worker + pré-render + `_headers` com a CSP + verificação de segredos) |
 | `npm run preview` | serve o build no workerd |
 | `npm run lint` | ESLint + `tsc -b --noEmit` + `prettier --check .` |
 | `npm run format` | `prettier --write .` |
-| `npm test` | Vitest (placeholder até o Sprint 4) |
+| `npm test` | Vitest (`tests/`) |
+| `npm run check:secrets` | procura segredos em `dist/` (também roda no fim do build) |
 | `npm run cf-typegen` | `wrangler types` (gera `worker-configuration.d.ts`) |
 | `npm run deploy` | `npm run build && wrangler deploy` (normalmente o deploy é feito pelo Workers Builds) |
 
@@ -65,8 +68,8 @@ Se algum comando mudar, atualize esta tabela.
 ```
 ├─ index.html  privacidade.html   # entries do Vite; meta tags/OG/JSON-LD estáticos
 ├─ imagetools.config.ts           # variantes das imagens (?project), usada no build e no pré-render
-├─ worker/                        # Worker da Cloudflare: /api/* (health; contact no Sprint 4)
-├─ scripts/prerender.ts           # pré-render pós-build (ADR-004)
+├─ worker/                        # Worker da Cloudflare: /api/* (health, contact), cabeçalhos, logs sem PII
+├─ scripts/                       # pós-build: prerender (ADR-004), security-headers (CSP/_headers) e check-secrets (ADR-019)
 ├─ public/                        # favicons, OG, robots, sitemap, 404 (arquivos estáticos)
 ├─ src/
 │  ├─ main.tsx  prerender.tsx  App.tsx   # prerender.tsx só roda no build (Node)
@@ -75,11 +78,12 @@ Se algum comando mudar, atualize esta tabela.
 │  ├─ components/intro/           # intro de marca (overlay da primeira visita, ADR-018)
 │  ├─ components/{layout,brand,ui}/
 │  ├─ hooks/  providers/
-│  ├─ data/                       # conteúdo editável: sections (numeração/âncoras), site, hero, services, projects, process, pricing, faq, contact
+│  ├─ data/                       # conteúdo editável: sections (numeração/âncoras), site, hero, services, projects, process, pricing, faq, contact, privacy
 │  ├─ lib/                        # animation/, contact/, whatsapp, format, env, cn, mount
 │  ├─ assets/                     # brand/ (SVGs), projects/ (imagens)
 │  └─ styles/global.css           # Tailwind + @theme (tokens)
-├─ tests/
+├─ tests/                         # Vitest (schema, e-mail, origin, handler do Worker, utilitários)
+├─ .github/dependabot.yml         # atualizações semanais de dependências
 └─ docs/  brief.md  decisions.md  sprints/
 ```
 
@@ -150,11 +154,27 @@ O repositório é **público**. Regras obrigatórias:
 - Não pedir que o usuário cole segredos no chat.
 - O Worker nunca devolve detalhes de erro internos ao cliente (só mensagem genérica; detalhes vão para o log).
 - DNS: o domínio tem registros de **Email Routing** (MX/SPF) e do **Resend** (`send`, DKIM, `_dmarc`). **Nunca remova nem altere** esses registros. Só adicione o que o Worker precisar.
+- **`dist/` nunca é commitado** (está no `.gitignore`). O `vite build` gera `dist/rosso_site/.dev.vars` (cópia dos valores locais do `.dev.vars`, para o `vite preview`): esse arquivo **nunca é publicado**, porque o `wrangler deploy` não o envia e no CI ele nem existe. É o único arquivo de `dist/` que o `check:secrets` ignora (Sprint 4).
+- **`check:secrets`** (Sprint 4) procura em `dist/` os padrões acima e os valores exatos de `RESEND_API_KEY`/`TURNSTILE_SECRET_KEY` quando disponíveis localmente. Uma ocorrência de `0x4…` só é ignorada se for igual ao **valor exato** de `PUBLIC_TURNSTILE_SITE_KEY`, nunca pelo formato (o secret do Turnstile tem o mesmo prefixo).
+- **Logs sem dados pessoais (LGPD):** nenhum `console.log`/`console.error` pode conter nome, e-mail, WhatsApp ou mensagem do visitante, nem a mensagem crua de um erro (pode citar o corpo da requisição). No Worker, logue só com `logEvent` (`worker/log.ts`): rota, status, motivo fixo (`honeypot`, `origin_denied`, `rate_limited`, `turnstile_failed`, `resend_error`…), código técnico e timestamp. O teste do handler confere isso.
+- **Cabeçalhos e CSP (ADR-019):** gerados no build por `scripts/security-headers.ts` (assets) e aplicados por `worker/http.ts` (API), a partir de `worker/securityHeaders.ts`. Scripts sem `'unsafe-inline'`/`'unsafe-eval'`: inline só por hash, calculado no build. Recurso externo novo (script, iframe, fetch) → acrescentar na CSP e rodar o teste de violações. Não crie `public/_headers` (o build falha).
+- **Sem CORS:** o Worker não envia `Access-Control-*`; o `POST /api/contact` só aceita as origens de `ALLOWED_ORIGINS`.
+- **`noindex` fora de produção:** `*.rosso-software.workers.dev` (Worker e previews) recebe `X-Robots-Tag: noindex, nofollow`; só `rossosoftware.com` é indexável.
+- **Testes de envio:** com o secret de teste do Turnstile e a chave real do Resend no `.dev.vars`, o dev e o `vite preview` mandam e-mails de verdade (o build copia o `.dev.vars` para `dist/`, e o preview lê de lá). Testes automatizados do form usam resposta simulada; envio real só com aviso prévio ao titular.
+
+## Pendências abertas
+
+- **Deploy inicial (pendente desde o Sprint 1):** o Worker `rosso-site` ainda não existe no painel ("No projects found"), então não há URL `https://rosso-site.rosso-software.workers.dev` nem URLs de preview. O passo a passo atualizado (Workers Builds, previews, variáveis de build e secrets) está em `docs/sprints/sprint-4.md`, seção "Deploy inicial". Os secrets do Sprint 4 só podem ser cadastrados depois que o Worker existir. Neste momento o deploy é só no `workers.dev` (testes); o domínio `rossosoftware.com` é do Sprint 5.
+- **Depois do deploy (titular):** conferir os cabeçalhos em securityheaders.com e o `X-Robots-Tag` com `curl -I` no `workers.dev` e numa preview.
+- **Política de privacidade:** texto proposto, com trechos marcados "a revisar"; revisão por um profissional antes do lançamento (Sprint 5).
+- **`npm audit`:** 4 vulnerabilidades do `undici` dentro do `@cloudflare/vite-plugin` 1.65 (só ferramentas de dev, sem impacto no Worker nem no bundle). Corrigidas no 1.66.0 (publicado em 2026-10-28): entra pelo PR do Dependabot (quarentena).
+- **Testes em dispositivo real** (Sprint 3): Android e, se possível, Safari/iPhone, pela URL de preview, que depende do deploy inicial.
 
 ## Ideias futuras
 
 Fora do escopo atual; só entram com decisão do titular.
 
+- **Contador global diário de envios (Durable Object):** teto rígido de e-mails por dia, para proteger a cota do Resend (ADR-008). Também pré-requisito de uma eventual auto-resposta ao visitante (hoje descartada).
 - **Símbolo RS em 3D (three.js):** Sprint 6 opcional, pós-lançamento. Contorno do símbolo em 3D, carregado sob demanda (lazy) só no desktop e só quando visível, com orçamento de performance definido antes. Hoje está descartado pelo peso (~150 KB gzip) e pela identidade 2D (ADR-017).
 
 ## Licença
@@ -163,7 +183,7 @@ Sem arquivo LICENSE (todos os direitos reservados). O README explica que o códi
 
 ## Ritual de fim de sprint
 
-1. `npm run build` e `npm run lint` (+ `npm test` a partir do Sprint 4) sem erros.
+1. `npm run build` (inclui `check:secrets`), `npm run lint` e `npm test` sem erros; `npm audit` registrado.
 2. Preencher o **Registro de execução** do arquivo da sprint (o que foi feito, desvios, pendências, saída resumida do build/lint).
 3. Atualizar `docs/decisions.md` e este arquivo se algo mudou.
 4. Verificação de segredos e lista de commits (comandos completos).

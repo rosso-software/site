@@ -22,6 +22,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 016 | Seção Stack removida | Aceita |
 | 017 | three.js fora do site por enquanto | Aceita |
 | 018 | Intro de marca + hero tipográfico | Aceita |
+| 019 | Segurança do formulário e do site (modelo de ameaças) | Aceita |
 
 ---
 
@@ -72,6 +73,27 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **React 19:** `ref` é prop comum (sem `forwardRef`) e o contexto é renderizado direto (`<Context value>`).
 - **Lenis 1.3:** `autoRaf: false` + `gsap.ticker` para dirigir o rAF; `lenis.on()` devolve a função de remoção do listener; o `scrollTo(elemento)` já desconta `scroll-margin-top` (por isso não há `offset` manual).
 - **@cloudflare/vite-plugin:** confirmado que o `vite build` gera `dist/client` (assets) e `dist/rosso_site/wrangler.json` (Worker), usado pelo `wrangler deploy`.
+
+**Versões instaladas no Sprint 4 (2026-10-27):**
+- **Novas:** zod 4.6.7, resend 6.35.0, vitest 5.0.5.
+- **Atualizadas em commit separado** (para reverter sozinho): wrangler 4.151.3 → 4.154.0 e @cloudflare/vite-plugin 1.64.0 → 1.65.0. O plugin passou a usar o workerd `1.20261019.1`; o `compatibility_date` continua `2026-10-12` (a regra acima segue valendo; a data não foi adiantada para não mudar o runtime no mesmo commit).
+- **`"packageManager": "npm@11.19.0"`:** o build image do Workers Builds vem com npm 10.9.2, e esse campo é a única forma de trocar a versão (a doc pede versão exata). O Node vem do `.nvmrc` (24), que o build image lê.
+- **`npm audit`:** 4 vulnerabilidades (3 moderadas, 1 alta) antes e depois da atualização, todas do `undici` 7.29.1 dentro do miniflare. O wrangler de topo já usa o undici corrigido, mas o vite-plugin 1.65.0 (`latest`) fixa por dentro o wrangler 4.152.0. Afeta só as ferramentas de dev/build. Fica para o próximo vite-plugin (Dependabot).
+
+**Diferenças de API encontradas no Sprint 4:**
+- **Zod 4:**
+  - `z.email({ error })` no lugar de `.email()`;
+  - `z.flattenError(err).fieldErrors` no lugar de `err.flatten()`;
+  - `.trim().max().pipe(z.email())` para validar o formato depois do trim.
+  - `z.config({ jitless: true })`: sem ele, o Zod testa `new Function` ao iniciar e a CSP registra uma violação de `script-src` (ADR-019).
+- **Resend 6:** `replyTo`; erros voltam como `{ data: null, error: { name, statusCode, message } }` (sem exceção), e o `name` é um código fixo (`invalid_api_key`, `daily_quota_exceeded`…).
+- **wrangler 4.154:**
+  - `secrets.required` no `wrangler.jsonc` gera os tipos sem depender do `.dev.vars`; sem ele, o `wrangler types` passou a inferir variáveis do `.env` (e punha `PUBLIC_WHATSAPP_NUMBER` no `Env` do Worker);
+  - `ratelimits` (binding de rate limit, períodos de 10 ou 60 s);
+  - **Worker Previews:** não herdam configurações de produção. O bloco `previews` aceita `vars` e `ratelimits`, mas **recusa `secrets`** (aviso "Unexpected fields found in previews field"), apesar de o JSON schema listar a chave. Secrets das previews: `wrangler preview base-config secret put`. O preview command padrão do Workers Builds é `npx wrangler preview`.
+- **@cloudflare/vite-plugin 1.65:** o `vite build` grava `dist/<worker>/.dev.vars` com os valores locais (para o `vite preview`); o `vite preview` lê esse arquivo, não o `process.env`. Ver a regra de segurança no `CLAUDE.md`.
+- **Vite 8:** o CORS padrão do dev/preview repete `Access-Control-Allow-Origin` para origens localhost em todas as respostas; desligado (`server.cors`/`preview.cors: false`) para o local se comportar como a produção.
+- **React 19.3:** `useEffectEvent` estável, usado no `TurnstileWidget` para os callbacks.
 
 ## ADR-003 — Backend: Worker no mesmo projeto via @cloudflare/vite-plugin
 **Data:** 2026-10-20 · **Status:** Aceita
@@ -140,6 +162,24 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 **Decisão.** Resend (domínio `rossosoftware.com` já verificado) com from `Site Rosso <site@rossosoftware.com>`, to `contato@rossosoftware.com` e `replyTo` = visitante. Anti-spam com Turnstile validado no servidor (`siteverify` + `CF-Connecting-IP`) e um campo honeypot (preenchido → 200 silencioso, sem envio). Respostas: 422 (Zod, erros por campo), 403 (Turnstile), 500 genérico.
 
 **Consequências.** Chave do Resend nova e exclusiva do site, com permissão "Sending access". Em dev, chaves de teste do Turnstile.
+
+**Implementação (Sprint 4, 2026-10-28).**
+- **Ordem do handler** (`worker/contact.ts`): `Origin` → rate limit → `Content-Type` (415) → tamanho (413) → JSON (400) → honeypot (200 silencioso) → Zod (422) → Turnstile (403) → Resend (200/500). As checagens que não leem o corpo vêm primeiro; o Turnstile e o Resend só são chamados para envios válidos.
+- **Rate limit (aprovado pelo titular):** binding nativo `ratelimits`, chave `contact:<CF-Connecting-IP>`, **2 requisições a cada 60 s**, 429 com `Retry-After: 60`.
+  - O titular pediu 5 a cada 10 min, mas o binding só aceita períodos de 10 ou 60 s.
+  - **1/60 s** ficaria mais perto em taxa (até 10 a cada 10 min), mas bloquearia a nova tentativa depois de um 403 do Turnstile ou de uma falha de rede. **2/60 s** permite essa tentativa e limita a 20 a cada 10 min.
+  - A doc avisa que a contagem é aproximada, por local da Cloudflare, e eventualmente consistente; também desaconselha IP como chave (IPs compartilhados). Num form anônimo, o IP é a única identidade disponível, e o limite folgado reduz o risco de bloquear quem divide IP.
+  - Requisições sem token válido do Turnstile param no 403 e não gastam cota do Resend. O rate limit protege contra rajadas e economiza chamadas ao siteverify.
+  - **Evolução futura:** um **contador global diário com Durable Object** (teto rígido de envios por dia), para proteger de verdade a cota do Resend (100/dia no plano grátis, compartilhada com o envio do Gmail do titular). A doc recomenda Durable Objects quando o limite precisa ser exato.
+  - As previews usam outro `namespace_id`, para não dividir o contador com a produção.
+- **Sem e-mail de confirmação para o visitante (decisão do titular).**
+  - Uma auto-resposta transformaria o form num disparador de e-mails para qualquer endereço digitado (um terceiro receberia mensagens em nome da Rosso), mesmo com o Turnstile.
+  - Também gastaria o dobro da cota do Resend.
+  - A tela de sucesso já confirma o envio.
+  - **Alternativa futura:** auto-resposta com volume maior e proteções adicionais, como o contador global acima e uma confirmação de e-mail antes de responder.
+- **Origin:** allowlist em `ALLOWED_ORIGINS` (exata ou curinga `https://*.dominio`); localhost só quando o próprio Worker roda em localhost. Origem ausente ou desconhecida → 403. Nenhum cabeçalho CORS.
+- **Respostas:** mensagens genéricas em pt-BR (`ContactApiResponse` no schema compartilhado); o 422 traz uma mensagem por campo. O front mapeia 429/403/5xx para textos próprios e sempre oferece o WhatsApp no erro.
+- **Front:** `ContactForm` carregado com `React.lazy` quando a seção se aproxima (`useInView`, 800px de margem), esqueleto pré-renderizado com a mesma altura (sem CLS), `FormLoadBoundary` se o chunk falhar, Turnstile em modo explícito (`size: flexible`, `language: pt-br`, `reset` depois de cada envio).
 
 ## ADR-009 — Animações: GSAP/useGSAP + Lenis, marquee em CSS
 **Data:** 2026-10-20 · **Status:** Aceita
@@ -351,3 +391,66 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
   - SVG com `stroke-dashoffset` (repaint a cada frame num loop infinito e nova exceção à regra);
   - estilos "desenha e apaga" e "cometa" (preteridos pelo titular).
 - **Lighthouse mobile:** sem mudança relevante. LCP mediano ~5,0s (antes 4,97s), CLS 0, TBT ~62ms (antes ~53ms), score 72–73. O FCP subiu ~0,1s, coerente com o JS `main` 1 KB gzip maior.
+
+## ADR-019 — Segurança do formulário e do site (modelo de ameaças)
+**Data:** 2026-10-28 · **Status:** Aceita
+
+**Contexto.** O repositório é público e o site recebe dados pessoais pelo formulário de contato (LGPD). A cota do Resend (100 e-mails/dia no plano grátis) é compartilhada com o envio do Gmail do titular, então abuso do formulário também derruba o e-mail dele. O titular pediu um conjunto explícito de medidas e um modelo de ameaças.
+
+**Onde os dados existem.**
+1. **Navegador:** o que o visitante digita. Nada é guardado no navegador além da marcação da intro (`sessionStorage`, sem dado pessoal).
+2. **Cloudflare:**
+   - o Turnstile trata IP e sinais do dispositivo para a verificação;
+   - o rate limit mantém um contador por IP;
+   - o Worker processa o pedido **só em memória**, sem banco de dados.
+3. **Resend:** recebe o e-mail montado e mantém **logs dos envios por período limitado**.
+4. **Gmail** (via Email Routing do domínio): a caixa onde a mensagem fica guardada e é respondida. A retenção de 12 meses (política de privacidade) é feita nela.
+5. **Logs do Worker** (observability): só rota, status, motivo e código técnico, **sem dados pessoais**.
+
+**O que cada medida protege.**
+
+| Medida | Protege contra | Onde |
+|---|---|---|
+| Rate limit (2 req/60 s por IP) | rajadas e scripts, gasto de cota e de siteverify | `worker/contact.ts`, `wrangler.jsonc` (ADR-008) |
+| Checagem de `Origin` | envio a partir de outros sites (CSRF de formulário), uso da API por páginas de terceiros | `worker/origin.ts` |
+| Turnstile no servidor | bots e envio automatizado; sem token válido, nada é enviado | `worker/turnstile.ts` |
+| Honeypot | bots simples; resposta 200 igual à de sucesso, para o bot não perceber | `worker/contact.ts` |
+| Zod no cliente e no servidor | dados malformados, tamanhos abusivos (o cliente não é confiável: o servidor valida de novo) | `src/lib/contact/schema.ts` |
+| Limite de 10 KB lido em stream | corpos gigantes ou sem fim (sem `Content-Length`) | `worker/contact.ts` |
+| `escapeHtml` no corpo do e-mail | HTML/script injetado no e-mail que chega ao titular | `worker/email.ts` |
+| Sanitização do assunto | injeção de cabeçalho/assunto quebrado por `\r`, `\n` e caracteres de controle | `worker/email.ts` |
+| CSP e cabeçalhos | XSS (scripts só do próprio site, do Turnstile e por hash; sem `'unsafe-inline'` em scripts), clickjacking (`frame-ancestors 'none'`), MIME sniffing, vazamento de referrer, APIs sensíveis (câmera, microfone, localização), downgrade para HTTP (HSTS) | `scripts/security-headers.ts`, `worker/http.ts` |
+| Logs sem dados pessoais | exposição de PII nos logs (LGPD); exceções logam só o `name` | `worker/log.ts` |
+| Segredos fora do bundle | vazamento das chaves: só secrets do Worker, nunca `PUBLIC_*`; `check:secrets` falha o build | `scripts/check-secrets.ts` |
+| Dependabot + `npm audit` | dependências com vulnerabilidades conhecidas | `.github/dependabot.yml` |
+
+**Decisões de detalhe.**
+- **CSP gerada no build:**
+  - **Hashes:** o script pós-build calcula os hashes dos scripts e estilos inline a partir do HTML final (comentários HTML ignorados) e grava o `dist/client/_headers`. Um hash escrito à mão quebraria em silêncio a cada mudança no script do `<head>`. Um `public/_headers` faz o build falhar, para nenhuma regra ser sobrescrita sem aviso.
+  - **Exceção `style-src-attr 'unsafe-inline'`:** o HTML pré-renderizado tem atributos `style` do React (posições da grade do hero) e o Turnstile ajusta `style` no container. Estilo inline não executa código; scripts continuam só por origem ou hash.
+  - **Sem `'unsafe-eval'`:** o Zod roda em modo `jitless` para não testar `new Function`.
+  - **Testado** no Playwright, sem violações: intro, animações, Turnstile, envio, privacidade e 404.
+- **Cabeçalhos da API:** o `_headers` não vale para respostas do Worker (doc da Cloudflare), então `worker/http.ts` aplica os mesmos cabeçalhos base, com CSP `default-src 'none'; frame-ancestors 'none'` e `Cache-Control: no-store`. Os valores ficam num módulo só (`worker/securityHeaders.ts`), usado pelo Worker e pelo script.
+- **HSTS** `max-age=31536000; includeSubDomains`, sem `preload` (difícil de desfazer). Todo subdomínio futuro de `rossosoftware.com` vai precisar de HTTPS; o `send.` (Resend) não serve HTTP.
+- **`X-Robots-Tag: noindex, nofollow` fora de `rossosoftware.com` (pedido do titular):**
+  - **Assets:** regra de host no `_headers` (`https://:host.rosso-software.workers.dev/*`; o placeholder casa um rótulo de DNS e cobre o Worker e as previews).
+  - **API:** o Worker marca toda resposta cujo host não seja `rossosoftware.com`.
+  - Os endereços de teste nunca aparecem no Google. O domínio de produção continua indexável. Testado localmente com `Host` simulado; conferir com `curl -I` depois do deploy.
+- **`check:secrets`** (fim do `npm run build`):
+  - **Padrões e valores exatos:** procura em `dist/` os padrões do `CLAUDE.md` e, quando disponíveis localmente, os valores exatos de `RESEND_API_KEY`/`TURNSTILE_SECRET_KEY`. Nunca imprime o valor encontrado.
+  - **Site key:** a única tolerância é a site key pública, **pelo valor exato** de `PUBLIC_TURNSTILE_SITE_KEY` (o secret tem o mesmo prefixo `0x4…`). Sem ela definida, nenhum `0x4…` é tolerado.
+  - **`.dev.vars` local:** ignora só o `dist/<worker>/.dev.vars`, que nunca é publicado.
+- **CORS do Vite desligado** no dev/preview, para o ambiente local não mascarar um CORS que a produção não tem.
+
+**Fora do escopo do código.** A segurança das contas do titular: **2FA** em Gmail, Resend, Cloudflare e GitHub, e cuidado com quem tem acesso a elas. Se uma dessas contas cair, nenhuma medida acima protege os dados. As chaves reais são digitadas pelo titular (`wrangler secret put`, painel), nunca coladas no chat.
+
+**Alternativas.**
+- **reCAPTCHA/hCaptcha:** mais um terceiro e mais rastreamento; o Turnstile já está na Cloudflare.
+- **Nonce na CSP:** exigiria gerar HTML por requisição; o site é estático e pré-renderizado, então hashes no build bastam.
+- **KV para rate limit:** consistência eventual e limite de escritas no plano grátis; o binding nativo atende a proteção contra rajadas.
+
+**Consequências.**
+- **Turnstile:** todo script ou recurso externo novo precisa entrar na CSP (`scripts/security-headers.ts`).
+- **Script ou `<style>` inline novo:** o hash entra sozinho no próximo build. Atributos `style` já são permitidos pela exceção.
+- **Testes manuais de envio:** com o secret de teste do Turnstile e a chave real do Resend no `.dev.vars`, o dev e o preview enviam e-mails de verdade.
+- **Verificação depois do deploy:** securityheaders.com e `curl -I` (pendência do titular).
