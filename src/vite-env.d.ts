@@ -3,7 +3,7 @@
 interface ImportMetaEnv {
   /** WhatsApp number, digits only, with country (55) and area code. Inlined at build time. */
   readonly PUBLIC_WHATSAPP_NUMBER?: string
-  /** Cloudflare Turnstile site key (public). Used from Sprint 4 on. */
+  /** Cloudflare Turnstile site key (public), read by the contact form. Inlined at build time. */
   readonly PUBLIC_TURNSTILE_SITE_KEY?: string
 }
 
