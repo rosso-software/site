@@ -233,8 +233,8 @@ PUBLIC_WHATSAPP_NUMBER=55XXXXXXXXXXX   # só números, com DDI 55 + DDD
 | Variável | Onde vive | Quando é lida |
 |---|---|---|
 | `PUBLIC_WHATSAPP_NUMBER`, `PUBLIC_TURNSTILE_SITE_KEY` | `.env` local; **variáveis de build** no Workers Builds | no build (embutidas no JS/HTML via `envPrefix`) |
-| `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | `vars` no `wrangler.jsonc` | runtime do Worker |
-| `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY` | `.dev.vars` local; `wrangler secret put` em produção | runtime do Worker |
+| `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL`, `ALLOWED_ORIGINS` | `vars` e `previews.vars` no `wrangler.jsonc` | runtime do Worker |
+| `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY` | `.dev.vars` local; `wrangler secret put` em produção; `wrangler preview base-config secret put` nas previews (não herdam os de produção) | runtime do Worker |
 
 ## 9. Deploy
 
