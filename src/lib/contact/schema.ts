@@ -6,6 +6,11 @@ import { z } from 'zod'
  * Keep this module free of DOM and Workers APIs: it runs in both runtimes.
  */
 
+// No `new Function` (JIT parsing): the site CSP has no 'unsafe-eval' and Zod's
+// eval probe, although caught, is reported as a CSP violation. The Workers
+// runtime blocks eval too. Small schemas, no measurable cost (ADR-019).
+z.config({ jitless: true })
+
 /** Project types offered in the form. Labels live in `src/data/contact.ts`. */
 export const PROJECT_TYPES = ['landing', 'sistema', 'automacao', 'outro'] as const
 
