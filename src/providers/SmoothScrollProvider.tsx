@@ -35,10 +35,36 @@ export function SmoothScrollProvider({ children }: Props) {
 
   // Trigger positions are measured on mount; web fonts and late images can
   // still shift the layout, so measure again once both have loaded.
+  //
+  // Direct links to a section (`/#contato`): a refresh scrolls to the top to
+  // measure and restores the position recorded before the browser applied the
+  // fragment, which cancels the browser's own jump. So, after each of these
+  // refreshes, jump to the target again, until the visitor scrolls on their own.
   useEffect(() => {
     let active = true
+    let userScrolled = false
+    const hashTarget = location.hash
+      ? document.getElementById(decodeURIComponent(location.hash.slice(1)))
+      : null
+
+    const onUserInput = () => {
+      userScrolled = true
+    }
+    const inputEvents = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const
+    if (hashTarget) {
+      for (const type of inputEvents) {
+        window.addEventListener(type, onUserInput, { once: true, passive: true })
+      }
+    }
+
     const refresh = () => {
-      if (active) ScrollTrigger.refresh()
+      if (!active) return
+      ScrollTrigger.refresh()
+      if (!hashTarget || userScrolled) return
+      // Both paths honor `scroll-margin-top`, like `scrollToSection`.
+      const lenis = lenisRef.current
+      if (lenis) lenis.scrollTo(hashTarget, { immediate: true, force: true })
+      else hashTarget.scrollIntoView({ block: 'start' })
     }
     void document.fonts.ready.then(refresh)
     if (document.readyState === 'complete') refresh()
@@ -46,6 +72,7 @@ export function SmoothScrollProvider({ children }: Props) {
     return () => {
       active = false
       window.removeEventListener('load', refresh)
+      for (const type of inputEvents) window.removeEventListener(type, onUserInput)
     }
   }, [])
 
