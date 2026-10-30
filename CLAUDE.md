@@ -187,4 +187,14 @@ Sem arquivo LICENSE (todos os direitos reservados). O README explica que o códi
 2. Preencher o **Registro de execução** do arquivo da sprint (o que foi feito, desvios, pendências, saída resumida do build/lint).
 3. Atualizar `docs/decisions.md` e este arquivo se algo mudou.
 4. Verificação de segredos e lista de commits (comandos completos).
-5. **Parar** e esperar o ok do usuário. A sprint seguinte começa em sessão nova.
+5. **Título e descrição do PR** (`sprint-N/<tema>` → `main`), em markdown **direto na resposta do chat** (sem criar arquivo), pronto para colar no GitHub. É um resumo para quem revisa, não uma cópia do Registro de execução; o detalhe fica no arquivo da sprint, linkado. Seções, nesta ordem:
+   1. título curto no padrão "Sprint N — Tema";
+   2. `## Resumo` (2–3 linhas);
+   3. `## O que mudou` (bullets agrupados por assunto);
+   4. `## Decisões` (ADRs novos ou alterados, uma linha cada);
+   5. `## Como testar` (passos numerados na URL de preview);
+   6. `## Commits` (só as mensagens);
+   7. `## Pendências` (do titular e para a próxima sprint).
+
+   Números relevantes quando ajudarem, com links para `docs/sprints/sprint-N.md` e `docs/decisions.md`.
+6. **Parar** e esperar o ok do usuário. A sprint seguinte começa em sessão nova.
