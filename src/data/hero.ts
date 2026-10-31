@@ -21,7 +21,7 @@ export type HeroData = {
 }
 
 export const hero: HeroData = {
-  eyebrow: 'Rosso Software — sites, sistemas & automações',
+  eyebrow: 'Rosso Software — sites & sistemas',
   titleLines: [
     [{ text: 'Do primeiro clique' }],
     [{ text: 'ao ' }, { text: 'pedido fechado', emphasis: true }, { text: ':' }],

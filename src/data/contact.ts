@@ -7,7 +7,6 @@ import type { ProjectType } from '@/lib/contact/schema'
 export const PROJECT_TYPE_LABELS: Readonly<Record<ProjectType, string>> = {
   landing: 'Landing page',
   sistema: 'Sistema',
-  automacao: 'Automação',
   outro: 'Outro',
 }
 
