@@ -30,15 +30,4 @@ export const services: Service[] = [
       'Hospedagem e backups',
     ],
   },
-  {
-    id: 'automacoes',
-    title: 'Automações',
-    description:
-      'Fluxos que trabalham sozinhos: atendimento no WhatsApp, integrações entre sistemas e tarefas repetitivas com n8n.',
-    items: [
-      'Respostas e avisos automáticos no WhatsApp',
-      'Integração entre ferramentas',
-      'Monitoramento dos fluxos',
-    ],
-  },
 ]

@@ -81,11 +81,12 @@ describe('contactInputSchema', () => {
   })
 
   describe('projectType', () => {
-    it.each(['landing', 'sistema', 'automacao', 'outro'])('accepts %j', (projectType) => {
+    it.each(['landing', 'sistema', 'outro'])('accepts %j', (projectType) => {
       expect(errorOf({ ...valid, projectType }, 'projectType')).toBeUndefined()
     })
 
-    it.each(['', 'ecommerce', undefined])('rejects %j', (projectType) => {
+    // `automacao` left with the automation service (ADR-020).
+    it.each(['', 'ecommerce', 'automacao', undefined])('rejects %j', (projectType) => {
       expect(errorOf({ ...valid, projectType }, 'projectType')).toBe('Escolha o tipo de projeto.')
     })
   })

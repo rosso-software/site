@@ -38,6 +38,7 @@ export const pricingPlans: PricingPlan[] = [
   {
     id: 'landing-page',
     name: 'Landing Page',
+    scope: 'site de uma página',
     price: { amount: 600, from: true },
     monthly: { amount: 59, from: true },
     features: [
@@ -78,18 +79,6 @@ export const pricingPlans: PricingPlan[] = [
       'Painel de gestão',
       'Integração de pagamento',
       'Publicação e configuração do servidor',
-    ],
-  },
-  {
-    id: 'automacao',
-    name: 'Automação',
-    price: { amount: 400, from: true, suffix: 'por fluxo' },
-    monthly: { amount: 99 },
-    features: [
-      'Automação de WhatsApp',
-      'Integrações entre sistemas',
-      'Fluxos com n8n',
-      'Monitoramento e ajustes',
     ],
   },
 ]

@@ -11,8 +11,12 @@ import { z } from 'zod'
 // runtime blocks eval too. Small schemas, no measurable cost (ADR-019).
 z.config({ jitless: true })
 
-/** Project types offered in the form. Labels live in `src/data/contact.ts`. */
-export const PROJECT_TYPES = ['landing', 'sistema', 'automacao', 'outro'] as const
+/**
+ * Project types offered in the form. Labels live in `src/data/contact.ts`.
+ * `automacao` was removed with the automation service (ADR-020): the Worker
+ * now answers 422 for it, like any other unknown value.
+ */
+export const PROJECT_TYPES = ['landing', 'sistema', 'outro'] as const
 
 export type ProjectType = (typeof PROJECT_TYPES)[number]
 
