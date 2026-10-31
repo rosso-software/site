@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <!-- Dev-only break-ui page (Sprint 5): not a build input, never deployed.
+         Same motion gate as index.html, without the brand intro. -->
+    <script>
+      if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        var root = document.documentElement
+        root.classList.add('js-motion')
+        setTimeout(function () {
+          if (!root.hasAttribute('data-motion-ready')) root.classList.remove('js-motion')
+        }, 4000)
+      }
+    </script>
+    <title>Pior caso · dev</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/dev/main.tsx"></script>
+  </body>
+</html>
