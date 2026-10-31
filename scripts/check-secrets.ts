@@ -10,6 +10,9 @@
  * value: the secret key shares its `0x4…` prefix, so the format alone proves
  * nothing. Without PUBLIC_TURNSTILE_SITE_KEY, no `0x4…` match is tolerated.
  *
+ * `--dir <path>` scans another folder instead of dist/: used to check the
+ * assets downloaded from the published site (Sprint 5 audit).
+ *
  * Runs with Node's built-in TypeScript type stripping (Node 24+).
  */
 import { readdir, readFile } from 'node:fs/promises'
@@ -21,6 +24,11 @@ import { loadEnv } from 'vite'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const distDir = path.join(root, 'dist')
+
+const dirFlag = process.argv.indexOf('--dir')
+const scanDir =
+  dirFlag !== -1 && process.argv[dirFlag + 1] ? path.resolve(process.argv[dirFlag + 1]) : distDir
+const scanLabel = scanDir === distDir ? 'dist/' : scanDir
 
 /** Secrets whose exact values are searched for when known locally. */
 const SECRET_NAMES = ['RESEND_API_KEY', 'TURNSTILE_SECRET_KEY'] as const
@@ -69,8 +77,8 @@ const siteKey = loadEnv('production', root, 'PUBLIC_').PUBLIC_TURNSTILE_SITE_KEY
 const secrets = await knownSecretValues()
 const findings: string[] = []
 
-for (const file of await listFiles(distDir)) {
-  const relative = path.relative(root, file)
+for (const file of await listFiles(scanDir)) {
+  const relative = path.relative(scanDir === distDir ? root : scanDir, file)
   if (isLocalDevVars(file) || !TEXT_FILE.test(`/${relative}`)) continue
   const content = await readFile(file, 'utf8')
 
@@ -84,12 +92,12 @@ for (const file of await listFiles(distDir)) {
 }
 
 if (findings.length > 0) {
-  console.error('check:secrets: possível segredo em dist/ (o valor não é exibido):')
+  console.error(`check:secrets: possível segredo em ${scanLabel} (o valor não é exibido):`)
   for (const finding of findings) console.error(`  - ${finding}`)
   process.exit(1)
 }
 
 console.log(
-  `check:secrets: nenhum segredo em dist/ (${secrets.length} valor(es) exato(s) conferido(s)` +
+  `check:secrets: nenhum segredo em ${scanLabel} (${secrets.length} valor(es) exato(s) conferido(s)` +
     `${siteKey ? ', site key pública tolerada pelo valor exato' : ''})`,
 )
