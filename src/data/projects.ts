@@ -11,13 +11,22 @@ export type Project = {
   name: string
   category: string
   description: string
-  /** Technologies shown as tags. */
+  /**
+   * Technologies used. Not shown on the home cards (Sprint 5); kept for the
+   * future case pages (ADR-021).
+   */
   stack: string[]
   /** 16:10 screenshot imported with `?project` (AVIF/WebP variants). */
   image: Picture
   imageAlt: string
-  /** Public URL. Without it, the card has no "Ver projeto" link. */
+  /** Address of the real project (the future case page's "Ver projeto" button). */
   url?: string
+  /**
+   * Where the card leads when clicked. Optional: without it the card uses
+   * `url`; with neither, the card is not clickable. Room for the future case
+   * pages (`/cases/<slug>`, ADR-021) without losing the project's own address.
+   */
+  href?: string
   /** Demonstration project: always labeled "Projeto conceito", never presented as a client. */
   isConcept: boolean
 }

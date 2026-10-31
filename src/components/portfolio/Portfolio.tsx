@@ -2,18 +2,34 @@ import { useRef } from 'react'
 
 import { ProjectCard } from '@/components/portfolio/ProjectCard'
 import { Section } from '@/components/ui/Section'
-import { projects } from '@/data/projects'
+import { projects as defaultProjects, type Project } from '@/data/projects'
 import { sections } from '@/data/sections'
 import { useSmoothScroll } from '@/hooks/useSmoothScroll'
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/animation/gsap'
 import { MOTION_CONDITIONS, type MotionConditions } from '@/lib/animation/presets'
 import { formatCounter } from '@/lib/format'
 
-/** Minimum space between the fixed header and the pinned track, in px. */
-const PIN_GAP = 24
+/** Minimum space between the fixed header and the pinned track, in px (kept small for short screens). */
+const PIN_GAP = 16
 
-/** How far the track extends past its own box, in px. Zero or less: every card fits. */
-const trackOverflow = (track: HTMLElement) => track.scrollWidth - track.clientWidth
+/**
+ * Below this travel (px) there is nothing worth pinning: a single card can be
+ * a few pixels wider than the column (76vw vs. the column width), and a pin
+ * that scrolls 6px only adds dead scroll.
+ */
+const MIN_TRAVEL = 64
+
+/**
+ * Horizontal travel of the track, in px: how far it moves until the last
+ * card's right edge meets the right edge of the column (the pin box). The
+ * track itself bleeds to the viewport edge, so its own overflow is not the
+ * measure. Up to `MIN_TRAVEL`, nothing is pinned.
+ */
+function trackTravel(pin: HTMLElement, track: HTMLElement): number {
+  const last = track.lastElementChild
+  if (!(last instanceof HTMLElement)) return 0
+  return last.offsetLeft + last.offsetWidth - pin.clientWidth
+}
 
 /** Height of the fixed header (`--spacing-header`, a rem token), in px. */
 function headerHeight(): number {
@@ -28,8 +44,10 @@ function headerHeight(): number {
  * - `data-pinned` switches the track from native horizontal scroll to
  *   `overflow: visible` (CSS) and shows the progress indicator. It is set
  *   before the trigger is created, so the first measurement already sees it.
- * - The scroll distance equals the horizontal distance (1:1), recomputed on
- *   every refresh (`invalidateOnRefresh`).
+ * - The scroll distance equals the horizontal travel (1:1), recomputed on
+ *   every refresh (`invalidateOnRefresh`). The track bleeds to the right edge
+ *   of the viewport; the travel stops when the last card lines up with the
+ *   column.
  * - `refreshPriority: 1`: when a resize recreates the pin, it is created after
  *   the triggers of the sections below; refreshing it first adds its pin
  *   spacing to their positions.
@@ -53,7 +71,7 @@ function createHorizontalScroll(
   let current = -1
 
   const measure = () => {
-    travel = trackOverflow(track)
+    travel = trackTravel(pin, track)
     viewport = track.clientWidth
     offsets = cards.map((card) => card.offsetLeft)
     widths = cards.map((card) => card.offsetWidth)
@@ -92,7 +110,7 @@ function createHorizontalScroll(
   let trigger: ScrollTrigger | undefined
   const context = gsap.context(() => {
     const tween = gsap.to(track, {
-      x: () => -trackOverflow(track),
+      x: () => -trackTravel(pin, track),
       ease: 'none',
       scrollTrigger: {
         trigger: pin,
@@ -103,7 +121,7 @@ function createHorizontalScroll(
           const centered = header + (window.innerHeight - header - pin.offsetHeight) / 2
           return `top ${Math.max(header + PIN_GAP, centered)}px`
         },
-        end: () => `+=${trackOverflow(track)}`,
+        end: () => `+=${trackTravel(pin, track)}`,
         invalidateOnRefresh: true,
         refreshPriority: 1,
         onRefresh: (self) => {
@@ -134,17 +152,24 @@ function createHorizontalScroll(
 }
 
 /**
- * Section 02: projects. Vertical list on mobile; on desktop, a horizontal
- * track that is pinned and moved by the vertical scroll.
+ * Section 02: projects. A single column of cards on mobile and tablet; on
+ * desktop, a horizontal track of cards sized by `--spacing-portfolio-card`
+ * (up to 76vw, capped by the screen height) that bleeds to the right edge, so
+ * the next card shows at the side, pinned and moved by the vertical scroll.
  *
  * The horizontal layout only exists with motion allowed (`lg:motion-safe:`):
- * with reduced motion, desktop shows a two-column grid. Without JS, the track
+ * with reduced motion, desktop keeps the single column of large cards. Without JS, the track
  * keeps its native horizontal scroll (and snap). The pin only exists while the
  * track overflows: when every card fits, nothing is pinned. That depends on
  * the layout, so it is checked again after every ScrollTrigger refresh
  * (resize included) and the pin is created or removed when it changes.
  */
-export function Portfolio() {
+type Props = {
+  /** Projects to show; defaults to `src/data/projects.ts` (the dev worst-case page passes fixtures). */
+  projects?: Project[]
+}
+
+export function Portfolio({ projects = defaultProjects }: Props) {
   const pinRef = useRef<HTMLDivElement>(null)
   const { scrollTo } = useSmoothScroll()
 
@@ -162,7 +187,7 @@ export function Portfolio() {
         let destroy: (() => void) | null = null
         /** Creates or removes the pin to match the layout. True if it changed. */
         const sync = () => {
-          const overflows = trackOverflow(track) > 0
+          const overflows = trackTravel(pin, track) > MIN_TRAVEL
           if (overflows === (destroy !== null)) return false
           if (destroy) {
             destroy()
@@ -197,19 +222,19 @@ export function Portfolio() {
   )
 
   return (
-    <Section section={sections.portfolio} className="overflow-x-clip">
+    <Section section={sections.portfolio} divider className="overflow-x-clip">
       <div ref={pinRef} data-portfolio-pin className="group/pin">
         <ul
           data-portfolio-track
-          className="relative grid gap-6 group-data-pinned/pin:snap-none group-data-pinned/pin:overflow-x-visible group-data-pinned/pin:pb-0 sm:grid-cols-2 lg:gap-8 lg:motion-safe:flex lg:motion-safe:snap-x lg:motion-safe:snap-mandatory lg:motion-safe:overflow-x-auto lg:motion-safe:pb-6"
+          className="relative grid grid-cols-1 gap-8 group-data-pinned/pin:snap-none group-data-pinned/pin:overflow-x-visible group-data-pinned/pin:pb-0 sm:gap-10 lg:motion-safe:mr-[calc(50%-50vw)] lg:motion-safe:flex lg:motion-safe:snap-x lg:motion-safe:snap-mandatory lg:motion-safe:gap-8 lg:motion-safe:overflow-x-auto lg:motion-safe:pb-6"
         >
-          {projects.map((project) => (
+          {projects.map((project, index) => (
             <li
               key={project.slug}
               data-reveal
-              className="lg:motion-safe:w-[34rem] lg:motion-safe:shrink-0 lg:motion-safe:snap-start"
+              className="lg:motion-safe:w-portfolio-card lg:motion-safe:shrink-0 lg:motion-safe:snap-start"
             >
-              <ProjectCard project={project} />
+              <ProjectCard project={project} index={index + 1} />
             </li>
           ))}
         </ul>
@@ -217,7 +242,7 @@ export function Portfolio() {
         {/* Pin progress: decorative (the cards' links are the real navigation), only while pinned. */}
         <div
           aria-hidden="true"
-          className="mt-10 hidden items-center gap-6 group-data-pinned/pin:flex"
+          className="mt-5 hidden items-center gap-6 group-data-pinned/pin:flex"
         >
           <span className="font-display text-sm text-muted tabular-nums">
             <span data-portfolio-current className="text-fg">
