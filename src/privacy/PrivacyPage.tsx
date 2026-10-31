@@ -43,7 +43,7 @@ export function PrivacyPage() {
   return (
     <PageShell>
       <Container className="pt-[calc(var(--spacing-header)+4rem)] pb-24 sm:pb-32">
-        <article className="mx-auto max-w-[68ch] space-y-12">
+        <article className="mx-auto max-w-[58ch] space-y-12">
           <header className="space-y-6">
             <h1 className="font-display text-4xl font-medium tracking-display text-balance sm:text-5xl">
               {privacy.title}
@@ -54,7 +54,7 @@ export function PrivacyPage() {
               <time dateTime={privacy.updatedAt}>{formatLongDate(privacy.updatedAt)}</time>
             </p>
             {hasReview && (
-              <p className="rounded-lg border border-border bg-surface p-4 text-sm text-muted">
+              <p className="rounded-md border border-border bg-surface p-4 text-sm text-muted">
                 {privacy.reviewNotice}
               </p>
             )}
@@ -64,7 +64,7 @@ export function PrivacyPage() {
             <section
               key={section.id}
               aria-labelledby={section.id}
-              className="space-y-4 border-t border-border pt-10 leading-relaxed text-muted"
+              className="space-y-4 border-t border-border pt-10 leading-relaxed text-pretty text-muted"
             >
               <div className="flex flex-wrap items-center gap-3">
                 <h2

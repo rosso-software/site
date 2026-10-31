@@ -4,6 +4,9 @@ import { site, SOCIAL_LABELS, type SocialNetwork } from '@/data/site'
 
 const NETWORKS = Object.keys(SOCIAL_LABELS) as SocialNetwork[]
 
+/** Footer links get a 44px touch target without changing how they look. */
+const LINK = 'inline-flex min-h-11 items-center transition-colors hover:text-brand-light'
+
 /** Site footer: brand, contact, social links (only those with a URL) and legal. */
 export function Footer() {
   const socialLinks = NETWORKS.flatMap((network) => {
@@ -13,17 +16,16 @@ export function Footer() {
 
   return (
     <footer className="border-t border-border">
-      <Container className="flex flex-col gap-10 py-14 md:flex-row md:items-start md:justify-between">
+      {/* Tighter on phones: the 44px links already add their own air around the text. */}
+      <Container className="flex flex-col gap-4 pt-12 pb-8 md:flex-row md:items-start md:justify-between md:gap-10 md:py-14">
         <div className="max-w-sm space-y-4">
           <Logo />
-          <p className="text-sm text-muted">{site.tagline}</p>
+          <p className="text-sm text-pretty text-muted">{site.tagline}</p>
         </div>
 
-        <div className="space-y-4 text-sm">
-          <a
-            href={`mailto:${site.email}`}
-            className="text-fg transition-colors hover:text-brand-light"
-          >
+        {/* max-md:-mt-3 cancels the link's own top air (44px target, 20px of text) on phones. */}
+        <div className="text-sm max-md:-mt-3">
+          <a href={`mailto:${site.email}`} className={`${LINK} text-fg`}>
             {site.email}
           </a>
           {socialLinks.length > 0 && (
@@ -34,7 +36,7 @@ export function Footer() {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-muted transition-colors hover:text-brand-light"
+                    className={`${LINK} text-muted`}
                   >
                     {label}
                   </a>
@@ -45,11 +47,14 @@ export function Footer() {
         </div>
       </Container>
 
-      <Container className="flex flex-col gap-3 border-t border-border py-6 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
-        <p>{site.copyright}</p>
-        <a href="/privacidade" className="transition-colors hover:text-brand-light">
-          Política de Privacidade
-        </a>
+      {/* The hairline sits on an inner box, so it spans the column and not the side padding. */}
+      <Container>
+        <div className="flex flex-col gap-1 border-t border-border py-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between">
+          <p>{site.copyright}</p>
+          <a href="/privacidade" className={LINK}>
+            Política de Privacidade
+          </a>
+        </div>
       </Container>
     </footer>
   )

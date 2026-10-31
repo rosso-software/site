@@ -21,8 +21,8 @@ type Props = {
 }
 
 /** Delay before the first menu item enters, then the gap between items (ms). */
-const ITEM_DELAY = 120
-const ITEM_STAGGER = 60
+const ITEM_DELAY = 80
+const ITEM_STAGGER = 40
 
 /** Inline style that staggers the entrance of the item at `index`. */
 const staggerStyle = (index: number) => ({
@@ -71,7 +71,8 @@ export function MobileMenu({ className }: Props) {
       <DialogTrigger
         aria-label="Abrir menu"
         className={cn(
-          'inline-flex size-10 items-center justify-center rounded-md text-fg transition-colors hover:text-brand-light',
+          // -mr-3.5: the 44px hit area overhangs, so the icon lines end on the column edge.
+          '-mr-3.5 inline-flex size-11 items-center justify-center rounded-md text-fg transition-colors hover:text-brand-light',
           className,
         )}
       >
@@ -91,7 +92,7 @@ export function MobileMenu({ className }: Props) {
           <Logo />
           <DialogClose
             aria-label="Fechar menu"
-            className="inline-flex size-10 items-center justify-center rounded-md text-fg transition-colors hover:text-brand-light"
+            className="-mr-3.5 inline-flex size-11 items-center justify-center rounded-md text-fg transition-colors hover:text-brand-light"
           >
             <MenuIcon open animateIn />
           </DialogClose>
