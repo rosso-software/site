@@ -191,7 +191,7 @@ export function ContactForm() {
   const canSubmit = Boolean(siteKey) && !verificationFailed
 
   return (
-    <div className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
+    <div className="@container/form rounded-md border border-border bg-surface p-6 sm:p-8">
       {status === 'success' ? (
         <div className="space-y-4">
           <h3
@@ -212,6 +212,11 @@ export function ContactForm() {
           // `required` marks the mandatory fields for assistive tech; the Zod schema
           // validates, so the browser's own bubbles stay off.
           noValidate
+          // Defensive: if a native submit ever slipped past `handleSubmit`, the
+          // default GET would put the typed values in the URL (history, logs).
+          // A POST to the API gets a 415 there and nothing is logged.
+          method="post"
+          action="/api/contact"
           onSubmit={handleSubmit}
           onBlur={handleBlur}
           onChange={handleChange}

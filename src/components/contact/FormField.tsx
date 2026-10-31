@@ -28,10 +28,17 @@ type Props = {
  * The invalid state also shows a text message (color is never the only cue).
  */
 const CONTROL =
-  'block w-full rounded-lg border border-border bg-surface-2 px-4 text-base text-fg transition-colors placeholder:text-muted hover:border-muted/40 focus-visible:border-brand-light aria-invalid:border-brand-light'
+  'block w-full rounded-md border border-border bg-surface-2 px-4 text-base text-fg transition-colors placeholder:text-muted hover:border-muted/40 focus-visible:border-brand-light aria-invalid:border-brand-light'
 
 /** Height of single-line controls; the skeleton uses it too, so the swap causes no shift. */
 export const CONTROL_HEIGHT = 'h-12'
+
+/**
+ * Reserved height of the Turnstile widget (also used by the skeleton): 140px
+ * for the compact widget, 65px for the flexible one once the form card (the
+ * `form` container) is at least 300px wide. See TurnstileWidget.
+ */
+export const TURNSTILE_SLOT = 'h-[140px] @min-[300px]/form:h-[65px]'
 
 /** Initial height of the message textarea (also used by the skeleton). */
 export const TEXTAREA_HEIGHT = 'h-36'
