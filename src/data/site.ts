@@ -42,7 +42,7 @@ export const site: SiteData = {
   name: 'Rosso Software',
   url: 'https://rossosoftware.com',
   email: 'contato@rossosoftware.com',
-  tagline: 'Sites, sistemas e automações sob medida, do briefing à manutenção.',
+  tagline: 'Sites, sistemas e apps. Feitos do jeito certo.',
   social: {
     // Accounts not created yet: fill in the URLs to show the links in the footer.
     instagram: undefined,

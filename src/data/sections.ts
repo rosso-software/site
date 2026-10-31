@@ -26,15 +26,15 @@ export const sections: Readonly<Record<SectionKey, SectionMeta>> = {
     id: 'servicos',
     number: '01',
     label: 'Serviços',
-    title: 'Do site ao sistema, feito sob medida.',
+    title: 'O que a Rosso faz pela sua empresa.',
     intro:
-      'Três frentes para colocar a sua empresa na internet e fazer ela trabalhar por você: páginas que convertem, sistemas que organizam e automações que poupam tempo.',
+      'Páginas que convertem visitantes em contatos e sistemas que organizam o dia a dia da sua empresa.',
   },
   portfolio: {
     id: 'portfolio',
     number: '02',
     label: 'Portfólio',
-    title: 'Do layout ao código, cada detalhe pensado.',
+    title: 'Trabalhos recentes, reais e conceituais.',
     intro:
       'Projetos reais e conceitos demonstrativos. Os conceitos estão sempre sinalizados como tal.',
   },
@@ -42,14 +42,14 @@ export const sections: Readonly<Record<SectionKey, SectionMeta>> = {
     id: 'como-funciona',
     number: '03',
     label: 'Como funciona',
-    title: 'Do briefing à entrega, sem surpresa.',
-    intro: 'Quatro etapas claras, com você acompanhando e aprovando cada uma.',
+    title: 'Você aprova cada passo antes do próximo.',
+    intro: 'São quatro etapas, com prazo e valor combinados antes de começar.',
   },
   pricing: {
     id: 'precos',
     number: '04',
     label: 'Preços',
-    title: 'Preços claros, sem letra miúda.',
+    title: 'Quanto custa cada projeto.',
     intro:
       'Valores de partida para cada tipo de projeto. O orçamento final depende do escopo e é combinado antes de começar.',
   },
@@ -57,7 +57,7 @@ export const sections: Readonly<Record<SectionKey, SectionMeta>> = {
     id: 'faq',
     number: '05',
     label: 'Perguntas frequentes',
-    title: 'Dúvidas comuns, respostas diretas.',
+    title: 'Antes de chamar, veja se a resposta está aqui.',
   },
   contact: {
     id: 'contato',
