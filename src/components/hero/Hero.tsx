@@ -50,7 +50,9 @@ export function Hero() {
       })
 
       mm.add(MEDIA.motionOk, () => {
-        // Scroll hint: a slow pulse on its line, then it fades out as soon as the page scrolls.
+        // Scroll hint: a slow pulse on its line, then it fades out as soon as the
+        // page scrolls. The pulse pauses while the hint is faded out, so the
+        // endless loop does not keep ticking for nothing.
         gsap.fromTo(
           '[data-hero-hint-line]',
           { scaleX: 0.4, opacity: 0.5 },
@@ -61,6 +63,12 @@ export function Hero() {
             ease: 'sine.inOut',
             repeat: -1,
             yoyo: true,
+            scrollTrigger: {
+              trigger: sectionRef.current,
+              start: 'top top',
+              end: '+=120',
+              toggleActions: 'play pause resume none',
+            },
           },
         )
         gsap.to('[data-hero-hint]', {
@@ -88,7 +96,10 @@ export function Hero() {
 
       <Container className="flex flex-1 flex-col justify-center gap-10 py-16 lg:gap-14">
         <div className="space-y-6">
-          <p data-hero-reveal className="text-xs font-medium tracking-[0.2em] text-muted uppercase">
+          <p
+            data-hero-reveal
+            className="text-xs font-medium tracking-[0.14em] text-balance text-muted uppercase sm:tracking-[0.2em]"
+          >
             {hero.eyebrow}
           </p>
           <h1

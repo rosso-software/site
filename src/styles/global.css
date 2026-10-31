@@ -57,8 +57,17 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --font-logo: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 
+  /*
+   * Strong ease-out for UI transitions (press, hover nudges, icons): the
+   * built-in curve is too weak to read as a response. Same family as the
+   * cubic-bezier of the Radix keyframes below.
+   */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Display headings: tight tracking; the hero h1 goes tighter at its size. */
   --tracking-display: -0.025em;
+  /* Smaller headings (20–24px) need less negative tracking than display sizes. */
+  --tracking-heading: -0.015em;
   --tracking-hero: -0.04em;
 
   /* Hero grid cell. Also positions the traces on the grid lines (HeroGrid). */
@@ -68,12 +77,21 @@
   --spacing-header: 4.5rem;
 
   /*
+   * Portfolio card on the pinned desktop track: up to 76vw, capped by the
+   * screen height so the whole card (16:9 image + info strip) and the progress
+   * row fit below the header. 10rem = pin gap + info strip + progress row +
+   * air. 16:9 because the pinned image crops the artwork's 5% safety margin at
+   * the top and bottom (ProjectCard).
+   */
+  --spacing-portfolio-card: min(76vw, calc((100svh - var(--spacing-header) - 10rem) * 16 / 9));
+
+  /*
    * CSS keyframes for Radix open/close states (Radix waits for `animationend`
    * before unmounting). Only opacity and transform are animated.
    */
   --animate-fade-in: fade-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-fade-out: fade-out 200ms ease-in both;
-  --animate-menu-in: menu-in 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-menu-in: menu-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-menu-out: menu-out 250ms ease-in both;
 
   @keyframes fade-in {
@@ -103,7 +121,7 @@
   }
 
   /* Mobile menu links, staggered with `animation-delay`. */
-  --animate-menu-item-in: menu-item-in 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-menu-item-in: menu-item-in 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
 
   @keyframes menu-item-in {
     from {
@@ -142,12 +160,25 @@
   html {
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    /* No gray flash on tap: every control has its own :active feedback. */
+    -webkit-tap-highlight-color: transparent;
     /* Locking the scroll (intro, menu) never makes the layout jump sideways. */
     scrollbar-gutter: stable;
   }
 
   body {
     @apply bg-bg font-sans text-fg antialiased;
+  }
+
+  /* Controls fire on tap without waiting to rule out a double-tap zoom. */
+  :is(a, button, summary, [role='button']) {
+    touch-action: manipulation;
+  }
+
+  /* A long press on a control selects nothing; links in text stay selectable (content). */
+  :is(button, summary, [role='button']) {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   ::selection {

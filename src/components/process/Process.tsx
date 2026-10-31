@@ -81,8 +81,8 @@ export function Process() {
   )
 
   return (
-    <Section section={sections.process}>
-      <div ref={rootRef} className="relative max-w-3xl">
+    <Section section={sections.process} layout="split">
+      <div ref={rootRef} className="relative">
         <div
           data-timeline-rail
           aria-hidden="true"
@@ -105,7 +105,7 @@ export function Process() {
                 <span className="relative">{index + 1}</span>
               </span>
               <div className="space-y-2 pt-1.5">
-                <h3 className="font-display text-xl font-medium tracking-display sm:text-2xl">
+                <h3 className="font-display text-xl font-medium tracking-heading sm:text-2xl">
                   {step.title}
                 </h3>
                 <p className="text-pretty text-muted">{step.description}</p>

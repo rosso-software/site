@@ -20,9 +20,10 @@ type NativeButtonProps = BaseProps &
 type Props = LinkProps | NativeButtonProps
 
 const VARIANTS: Record<Variant, string> = {
-  // White on #9B111E is 8.4:1 (ADR-011).
-  primary: 'bg-brand text-fg hover:bg-brand/85',
-  outline: 'border border-border text-fg hover:border-brand',
+  // White on #9B111E is 8.4:1 (ADR-011). Active is a step darker than hover,
+  // so the press reads even where there is no hover (touch).
+  primary: 'bg-brand text-fg hover:bg-brand/85 active:bg-brand/70',
+  outline: 'border border-border text-fg hover:border-brand active:border-brand active:bg-surface',
 }
 
 const SIZES: Record<Size, string> = {
@@ -30,8 +31,14 @@ const SIZES: Record<Size, string> = {
   lg: 'h-12 px-7 text-base',
 }
 
+/**
+ * Press feedback on `:active`, so a tap answers when the finger lands, not
+ * when it lifts: a subtle 0.97 scale (150ms ease-out). With reduced motion the
+ * scale is dropped and only the color change remains. `select-none`: a long
+ * press selects nothing (it is a control, not content).
+ */
 const BASE =
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap transition-colors duration-200 disabled:pointer-events-none disabled:opacity-50'
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap select-none transition-[color,background-color,border-color,scale] duration-150 ease-out active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50 motion-reduce:active:scale-100'
 
 /** Call-to-action button with `primary` (carmine) and `outline` variants. */
 export function Button(props: Props) {
