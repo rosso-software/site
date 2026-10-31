@@ -69,7 +69,7 @@ Página única (`/`) + página de privacidade (`/privacidade`). Seções com ân
 
 ### 00 · Hero
 Hero **tipográfico** (ADR-018), sem imagem e sem o símbolo (o logo fica no header).
-- **Eyebrow:** "Rosso Software — sites, sistemas & automações", em caixa alta com tracking largo.
+- **Eyebrow:** "Rosso Software — sites & sistemas", em caixa alta com tracking largo (sem "automações" desde o ADR-020).
 - **Título (escolhido):** "Do primeiro clique ao pedido fechado: sites e sistemas feitos para vender."
   - No desktop, quebra em 4 linhas (`Do primeiro clique / ao pedido fechado: / sites e sistemas / feitos para vender.`);
   - "pedido fechado" em itálico, na cor `brand-light`;
@@ -84,10 +84,11 @@ Hero **tipográfico** (ADR-018), sem imagem e sem o símbolo (o logo fica no hea
 - Indicador "Role para explorar" no rodapé do hero.
 
 ### 01 · Serviços
-Três cards, com entrada em cascata (stagger):
+Dois serviços em lista editorial (Sprint 5), com entrada em cascata:
 1. **Landing pages animadas:** páginas de alta conversão com animações de scroll.
 2. **Sistemas web:** financeiro, agendamento, e-commerce e sistemas sob medida.
-3. **Automações:** WhatsApp, integrações e fluxos com n8n.
+
+> **Automações saíram do escopo** por enquanto (ADR-020); podem voltar no futuro.
 
 ### 02 · Portfólio
 Dados em `src/data/projects.ts` (tipado, para adicionar projetos sem mexer em componente).
@@ -101,8 +102,8 @@ Dados em `src/data/projects.ts` (tipado, para adicionar projetos sem mexer em co
 
 Regras:
 - Os conceitos mostram a etiqueta **"Projeto conceito"**. Nunca apresentar conceito como cliente real.
-- Card: imagem/mockup, nome, categoria, stack em tags e "Ver projeto" **só quando houver `url`**.
-- Imagens: placeholders na proporção final (16:10) até chegarem os prints reais.
+- **Card (Sprint 5):** um bloco com borda e cantos de 6px; imagem full-bleed no topo, com o número ("01") no canto superior esquerdo e "Projeto conceito" no direito; faixa de informação dentro do card com nome + categoria em pílula, uma frase curta e um botão circular com seta **só quando houver destino** (`href`, senão `url`). As tags de stack ficam no data para as futuras páginas de case (ADR-021), mas não aparecem no card.
+- **Imagens:** 2000×1250 (16:10), fundo escuro com detalhes em carmim, mockups do projeto, sem texto pequeno. **A margem de segurança de 5% em cima e embaixo é obrigatória:** no pin do desktop a imagem aparece em 16:9 e essas faixas são cortadas (no mobile a arte aparece inteira). Placeholders na proporção final até chegarem as artes.
 - **Animação:** rolagem horizontal fixada (pin + scrub) no desktop, com contador "01 / 04" e barra fina de progresso; lista vertical simples no mobile e grade de 2 colunas no desktop com reduced motion. Sem pin quando os cards cabem na tela.
 
 ### 03 · Como funciona
@@ -117,9 +118,9 @@ Linha do tempo com quatro etapas: 1. Conversa e briefing · 2. Design e aprovaç
 | **Landing Page** | a partir de **R$ 600** | + a partir de R$ 59/mês | página única com animações, responsiva, botão de WhatsApp, SEO básico, hospedagem e domínio configurados, ajustes mensais |
 | **Sistema Padrão** (agendamento / financeiro) | **R$ 300** de implantação | + a partir de R$ 149/mês | sistema pronto adaptado à marca, painel administrativo, hospedagem, backups e suporte |
 | **Sistema Sob Medida** (e-commerce e afins) | a partir de **R$ 3.000** | manutenção opcional | projeto personalizado, painel de gestão, integração de pagamento, deploy |
-| **Automação** | a partir de **R$ 400** por fluxo | + R$ 99/mês | automação de WhatsApp, integrações entre sistemas, n8n, monitoramento |
 
 - **Landing Page** em destaque: borda carmim + etiqueta "Mais procurado".
+- **Três planos** (Sprint 5, depois do ADR-020): uma linha de 3 colunas no desktop, com o destaque no meio; 1 coluna abaixo de `lg`.
 - Botão **"Quero esse"** em cada card: abre o WhatsApp com a mensagem "Olá! Vim pelo site e tenho interesse no plano {nome do plano}."
 - **Sistema Padrão** (produto ainda em preparação): botão "Consultar disponibilidade", com a mensagem "Olá! Vim pelo site e quero saber sobre o Sistema Padrão (agendamento/financeiro)." Configurável por plano em `pricing.ts` (`ctaLabel`, `ctaMessage`); sem esses campos, volta ao padrão.
 
@@ -139,7 +140,7 @@ Accordion acessível (shadcn/Radix). Perguntas (respostas propostas no Sprint 2 
 - Dois caminhos lado a lado:
   1. **WhatsApp:** botão grande e destacado (canal principal).
   2. **Formulário:**
-     - Campos: nome, e-mail, WhatsApp (opcional), tipo de projeto (select: Landing page / Sistema / Automação / Outro), mensagem.
+     - Campos: nome, e-mail, WhatsApp (opcional), tipo de projeto (select: Landing page / Sistema / Outro; "Automação" saiu no ADR-020), mensagem.
      - Validação com **Zod** no cliente e no servidor (mesmo schema).
      - `POST /api/contact` (Worker) → Resend:
        - from: `Site Rosso <site@rossosoftware.com>`

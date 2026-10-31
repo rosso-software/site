@@ -10,7 +10,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 004 | Pré-renderização no build (plano B: script próprio) | Aceita |
 | 005 | `/privacidade` como segundo entry HTML | Aceita |
 | 006 | Repositório público, sem LICENSE | Aceita |
-| 007 | Hospedagem: Cloudflare Workers | Aceita |
+| 007 | Hospedagem: Cloudflare Workers | Aceita (custos no plano gratuito conferidos no Sprint 5) |
 | 008 | Formulário: Resend + Turnstile + honeypot | Aceita |
 | 009 | Animações: GSAP/useGSAP + Lenis, marquee em CSS | Aceita (marquee removido, ADR-016) |
 | 010 | Componentes: shadcn/Radix e 21st.dev caso a caso | Aceita |
@@ -18,11 +18,13 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 012 | Favicons e OG exportados do Figma | Aceita |
 | 013 | Imagens com vite-imagetools | Aceita |
 | 014 | Variáveis de ambiente com prefixo `PUBLIC_` | Aceita |
-| 015 | Fluxo Git: commits pelo usuário, sprints em branch + PR | Aceita |
+| 015 | Fluxo Git: commits pelo usuário, sprints em branch + PR, rebase and merge | Aceita (merge e limpeza no Sprint 5) |
 | 016 | Seção Stack removida | Aceita |
 | 017 | three.js fora do site por enquanto | Aceita |
 | 018 | Intro de marca + hero tipográfico | Aceita |
 | 019 | Segurança do formulário e do site (modelo de ameaças) | Aceita |
+| 020 | Automação fora do escopo (por enquanto) | Aceita |
+| 021 | Páginas de case (`/cases/<slug>`) | Proposta (futuro) |
 
 ---
 
@@ -156,6 +158,18 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Consequências.** O plano grátis permite uso comercial, a CDN tem pontos no Brasil e o domínio fica no mesmo painel. O DNS tem registros de e-mail sensíveis (Email Routing, Resend), que **não podem ser alterados**: só adicionar o que o Worker precisar.
 
+**Custos no plano gratuito (consulta em 2026-10-31, Sprint 5).**
+
+| Recurso | O que a documentação diz | Fonte |
+|---|---|---|
+| **Workers** (base) | Plano Free: 100.000 requisições/dia e 10 ms de CPU por invocação. "Requests to static assets are free and unlimited": as páginas e os assets não contam; só `/api/*` (`run_worker_first`) invoca o Worker. | [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
+| **Rate Limiting** (binding `ratelimits`) | A página do binding e a de preços dos Workers **não citam preço nem restrição de plano**; a única exigência é o Wrangler ≥ 4.36. O binding já funciona na conta (deploy do Sprint 4). Cada chamada a `limit()` acontece dentro de uma requisição do Worker, que já está no limite de 100 mil/dia. | [Rate Limiting](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) |
+| **Turnstile** | Plano Free: "Free"; até 20 widgets por conta, 10 hostnames por widget, desafios ilimitados. Usamos 1 widget com 2 hostnames. | [Turnstile plans](https://developers.cloudflare.com/turnstile/plans/) |
+| **Workers Builds** | Plano Free: 3.000 minutos de build por mês, 1 build por vez, timeout de 20 min. Sem preço no Free (no pago, minuto extra a US$ 0,005). O `npm run build` local leva segundos; o tempo no CI aparece no log de cada build. | [Builds limits & pricing](https://developers.cloudflare.com/workers/ci-cd/builds/limits-and-pricing/) |
+| **Worker Previews** | A página não cita preço; no Free, até 100 previews por Worker e 100 deploys por preview (os mais antigos são apagados). Não diz se as requisições de preview entram no limite diário do Worker; por segurança, contamos que entram. | [Previews](https://developers.cloudflare.com/workers/previews/) |
+
+**Conclusão:** nenhum dos quatro tem cobrança no plano gratuito, no uso atual. Os limites que importam são os 100 mil pedidos/dia do Worker (só a API conta) e os 3.000 minutos de build/mês. **Lacuna:** a documentação não fala de preço do binding de rate limit nem diz se as previews contam no limite diário. Vale reconferir as fontes acima se a conta mudar de plano.
+
 ## ADR-008 — Formulário: Resend + Turnstile + honeypot
 **Data:** 2026-10-20 · **Status:** Aceita
 
@@ -217,6 +231,24 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
   - **Destaque das etapas:** uma camada `bg-brand` atrás do número entra por `opacity` quando a ponta chega ao centro do círculo (`toggleActions: 'play none none reverse'`). O `start` usa `offsetTop`, que ignora o `y` do reveal da etapa. O número é branco nos dois estados (21:1 sobre preto, 8,4:1 sobre carmim), então o destaque não depende de cor de texto nem baixa o contraste.
   - Só `MEDIA.motionOk` como condição: a timeline é igual no desktop e no mobile.
 
+**Sprint 5a (2026-10-31).**
+- **Cards do portfólio maiores, 1ª versão (substituída no mesmo sprint, ver abaixo):**
+  - **Largura:** `--spacing-portfolio-card` (`global.css`), alvo de 76vw limitado pela altura da tela, para o card inteiro (imagem 16:10 + informações) e a barra de progresso caberem abaixo do header no pin.
+  - **Telas largas e baixas** (proporção ≥ 17:10, a maioria das janelas de notebook): com a informação embaixo, o limite de altura deixaria o card com ~45vw. Nelas a informação vai para uma coluna ao lado da imagem (variante `pin-wide`), e a largura passa a `min(82vw, altura × 1,6 + 20,5rem)`.
+  - **Medido no Playwright:** 1440×900 → 902px; 1366×640 → 1070px; 1536×730 → 1214px; 1920×950 → 1566px; 1024×768 → 691px. Pin sempre inteiro na tela; com os dados de pior caso, nome/categoria/descrição têm limite de linhas só no pin (texto completo no `title`).
+  - **Trilho sangra até a borda direita;** a distância do pin passou a ser "até o último card alinhar com a coluna" (`trackTravel`), não o overflow do trilho. Espaço de 6rem entre cards, para a coluna de informação não parecer do card seguinte.
+  - **Mobile e reduced motion no desktop:** coluna única de cards grandes (antes, grade de 2 colunas).
+- **Cards do portfólio, versão final (pedido do titular, referência de estrutura: lecdt.com):** a 1ª versão foi descartada porque a informação ficava desconectada da imagem e o layout mudava entre telas (embaixo ou ao lado).
+  - **Card único** com borda e `rounded-md`: imagem full-bleed no topo e faixa de informação dentro do card (nome + categoria em pílula, descrição em 1 linha no pin, botão circular com seta só quando há destino). Número "01" no canto superior esquerdo da imagem e "Projeto conceito" no direito. Tags de stack fora do card (ficam no data, ADR-021).
+  - **Telas baixas (aprovado: a+b+c):** (a) no pin a imagem é 16:9 com `object-cover`, cortando os 5% de margem de segurança em cima e embaixo da arte 16:10 (no mobile e com reduced motion, a arte aparece inteira); (b) faixa compacta, descrição em 1 linha por `line-clamp` (texto inteiro no DOM); (c) respiro do pin de 24 para 16px e contador mais perto do card. Token: `min(76vw, (100svh − header − 10rem) × 16/9)`.
+  - **Medido no Playwright:** 1366×640 → 725px (53vw); 1440×900 → 1094px (76vw); 1536×730 → 885px (58vw); 1920×950 → 1276px (66vw); 390 → largura total, sem pin. Pin inteiro na tela em todas.
+  - **Clique:** o link do botão circular cobre o card inteiro (`::after`), com um só nome acessível; hover/toque (borda carmim, imagem 1,5% maior, seta) só em card clicável, sem movimento com reduced motion.
+- **Reveal do título como bloco:** cada `SectionHeading` entra inteiro, em vez de três reveals (eyebrow, h2, intro) iguais em toda seção (improve-animations, coesão).
+- **Feedback de toque:** `active:scale-[0.97]` nos botões (150ms, `--ease-out` forte), sem escala com reduced motion (fica só a cor); `-webkit-tap-highlight-color: transparent` e `touch-action: manipulation` nos controles (emil-design-eng, mobile-native).
+- **`--ease-out`** do Tailwind trocado por `cubic-bezier(0.23, 1, 0.32, 1)`: a curva padrão é fraca para resposta de UI (improve-animations).
+- **Menu mobile mais curto:** painel 300ms, itens 350ms com 80 + 40ms de atraso (antes 450/500 + 120/60ms): de ~860ms para ~590ms até o último item.
+- **Pulso do "Role para explorar"** pausa quando a dica some (antes, o loop infinito continuava rodando invisível).
+
 ## ADR-010 — Componentes: shadcn/Radix e 21st.dev caso a caso
 **Data:** 2026-10-20 · **Status:** Aceita
 
@@ -257,6 +289,11 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - `ProjectImage` monta o `<picture>` (AVIF e WebP em `<source>`, `<img>` WebP 1200w com `width`/`height`, `loading="lazy"`, `decoding="async"`).
 - O sharp já vinha instalado pelo `miniflare` (wrangler), então o `allowScripts` do npm 11 não precisou de mudança.
 
+**Sprint 5a (2026-10-31): cards maiores.**
+- Larguras `480;800;1200;1600;2000` (antes até 1200), para os cards de até ~82vw no desktop e telas 2x. O `sizes` (`ProjectCard.tsx`) faz o celular parar na de 1200 (390px a 3x ≈ 1050px reais); conferido no Playwright: 390@3x → 1200, 1440@1x → 1200, 1440@2x → 2000.
+- O `<img>` de fallback agora é o WebP de 2000 (o imagetools usa a maior largura). Ele só é baixado por navegador sem suporte a `<source>` com AVIF/WebP, o que não acontece nos navegadores suportados.
+- Placeholders refeitos em 2000×1250, para a variante de 2000 não sair ampliada. Dimensões recomendadas para as artes no README.
+
 ## ADR-014 — Variáveis de ambiente com prefixo `PUBLIC_`
 **Data:** 2026-10-20 · **Status:** Aceita
 
@@ -271,6 +308,13 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - O **usuário executa** os commits. O Claude mostra os comandos `git add` (arquivos explícitos) e `git commit` por grupo. Mensagens curtas (`feat: adiciona seção de preços`), sem trailer `Co-Authored-By`.
 - **Sprint 1:** commits direto na `main` (bootstrap do repositório e primeiro deploy). Primeiro push: `git push -u origin main`.
 - **Sprints 2–5:** uma branch por sprint (`sprint-2/conteudo`, …) e um Pull Request para a `main`, com o contexto longo na descrição do PR. O Workers Builds gera uma URL de preview por branch, e o merge publica em produção.
+
+**Merge e limpeza (pedido do titular, 2026-10-31, Sprint 5).**
+- **"Rebase and merge"** no GitHub, sem squash: os commits curtos de cada assunto chegam à `main` como foram escritos, e o histórico fica linear.
+- Depois do merge, a branch é **apagada** no GitHub (botão "Delete branch") e localmente (`git branch -D sprint-N/<tema>`; o `-D` é necessário porque, com rebase, os commits na `main` têm outros hashes e o Git não reconhece a branch como mesclada).
+- A branch seguinte nasce da `main` atualizada: `git switch main && git pull && git switch -c sprint-N/<tema>`.
+- Sprint dividido em fases (5a, 5b): uma branch e um PR por fase.
+- **Descrição do PR** em markdown, direto na resposta do chat, em todo fechamento: Resumo, O que mudou, Decisões, Como testar, Commits, Pendências (ritual no `CLAUDE.md`).
 
 ## ADR-016 — Seção Stack removida
 **Data:** 2026-10-22 · **Status:** Aceita
@@ -454,3 +498,46 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **Script ou `<style>` inline novo:** o hash entra sozinho no próximo build. Atributos `style` já são permitidos pela exceção.
 - **Testes manuais de envio:** com o secret de teste do Turnstile e a chave real do Resend no `.dev.vars`, o dev e o preview enviam e-mails de verdade.
 - **Verificação depois do deploy:** securityheaders.com e `curl -I` (pendência do titular).
+
+**Verificação pós-deploy e auditoria de privacidade (Sprint 5a, 2026-10-31).** Nenhum e-mail enviado.
+- **Formulário, revisão de código:** os valores digitados só existem no estado do React e no `fetch('/api/contact')`. `sessionStorage` guarda só a marca da intro; `history.pushState` só recebe âncoras de seção; os `console.*` do front são avisos de variáveis ausentes (sem dados) e os do Worker passam por `logEvent`, tipado sem campos do visitante. O Worker só fala com o siteverify (token, secret e IP, o mínimo da API) e com o Resend (o e-mail montado, que é o destino previsto). **Endurecimento:** o `<form>` ganhou `method="post" action="/api/contact"`; se um envio nativo escapasse do JS, o padrão (GET) poria os valores na URL, e agora o Worker responde 415 sem registrar nada.
+- **Formulário, rede (Playwright contra o `vite preview`):** `route.abort()` no `POST /api/contact` registrado antes de abrir a página, mais uma chave falsa do Resend na cópia local de `dist/`. Resultado: 17 requisições (13 ao próprio host, 4 ao `challenges.cloudflare.com`); os valores aparecem **só** no corpo do POST ao próprio host (abortado); nenhum valor em URL, cabeçalho ou requisição externa; cookies e `localStorage` vazios. Um `fetch('https://example.com')` feito da página é bloqueado pela CSP (`connect-src 'self'`), e o console não tem outras violações.
+- **Produção (`rosso-site.rosso-software.workers.dev`):** `/`, `/privacidade`, uma 404 real e a API com CSP, HSTS, nosniff, Referrer-Policy, Permissions-Policy e `X-Robots-Tag: noindex, nofollow`. API: sem `Origin` → 403; origem estranha ou parecida (`rossosoftware.com.evil.example`) → 403; `GET`/`OPTIONS` → 405 com `Allow: POST`; nenhum `Access-Control-*`.
+- **Assets publicados:** HTML, JS (inclusive o chunk do form) e CSS baixados e verificados com `check-secrets.ts --dir` (opção nova). Sem chave do Resend (padrão nem valor exato). Um único `0x4…`: o retorno da função que lê a site key pública, tolerado pelo valor exato depois de conferido no código (titular confere os últimos caracteres no painel).
+- **`npm audit`:** 0 vulnerabilidades nas dependências de produção; 17 em ferramentas de dev (minimatch na cadeia do ESLint, undici no vite-plugin), esperando o Dependabot (quarentena).
+
+## ADR-020 — Automação fora do escopo (por enquanto)
+**Data:** 2026-10-31 · **Status:** Aceita
+
+**Contexto.** O site oferecia três frentes: landing pages, sistemas web e automações (WhatsApp, integrações, n8n). O titular decidiu focar em sites e sistemas por enquanto.
+
+**Decisão.** O serviço de automação sai do site. O que foi removido:
+- o serviço "Automações" (`src/data/services.ts`, a seção fica com 2) e o plano "Automação" (`src/data/pricing.ts`, ficam 3 planos em uma linha de 3 colunas no desktop, com o destaque no meio);
+- a opção "Automação" do campo "Tipo de projeto": o enum do Zod (`src/lib/contact/schema.ts`) ficou `landing | sistema | outro`, compartilhado pelo form, pelo Worker e pelo e-mail. Um envio com `automacao` recebe 422, como qualquer valor desconhecido (teste no `tests/contact-schema.test.ts`);
+- as menções no eyebrow do hero, no `<title>` e na `meta description`, na intro de Serviços e na frase do footer (textos novos aprovados pelo titular).
+
+O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envio automatizado" (anti-spam), que não são o serviço. O histórico dos sprints anteriores e os ADRs antigos (ex.: o eyebrow no ADR-018) não são reescritos.
+
+**Consequências.** O serviço pode voltar no futuro: basta um item em `services.ts`, um plano em `pricing.ts` (a grade de preços se ajusta a outra quantidade, mas 3 colunas foram desenhadas para 3 planos) e o tipo no enum + rótulo em `src/data/contact.ts`.
+
+## ADR-021 — Páginas de case (`/cases/<slug>`)
+**Data:** 2026-10-31 · **Status:** Proposta (futuro, não aceita ainda)
+
+**Contexto.** Hoje o card do portfólio leva direto ao site do projeto (quando ele tem endereço público) e não conta a história do trabalho. Os conceitos só têm a etiqueta.
+
+**Proposta.** Ao clicar num card, o visitante abre uma página de detalhes (`/cases/<slug>`): contexto e problema, solução, telas, tecnologias usadas (as tags de stack voltam a aparecer aqui), resultados quando houver e, por último, o botão "Ver projeto" para o site real. Projetos conceituais identificados como conceituais na própria página.
+
+**Motivação.** Vender melhor (mostra processo e resultado, não só a tela), SEO (uma página indexável por projeto, com título e descrição próprios) e contexto para os conceitos (o que foi demonstrado e por quê).
+
+**Dependências.**
+- Conteúdo de cada case, escrito pelo titular.
+- Artes finais dos projetos (2000×1250, README).
+- Autorização dos clientes reais para publicar detalhes.
+
+**Impacto técnico esperado.**
+- Rotas pré-renderizadas no build (o `scripts/prerender.ts` ganha uma página por projeto, a partir de `src/data/projects.ts`).
+- `sitemap.xml` com as novas URLs e Open Graph por página.
+- CSP sem mudança (mesmos recursos do site).
+
+**Já preparado (Sprint 5a).** `Project.href` (opcional) é o destino do clique do card; sem ele, o card usa `url`. Quando os cases existirem, cada projeto recebe `href: '/cases/<slug>'` e continua com `url` (endereço do projeto real, para o botão "Ver projeto" da página). O visual do card não muda. As tags de stack continuam em `projects.ts`, só não aparecem no card.
+

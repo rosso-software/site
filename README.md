@@ -59,6 +59,23 @@ Cloudflare **Workers Builds** conectado a este repositório: cada push na `main`
 
 Passo a passo completo (conexão do repositório, previews, variáveis e secrets) em [`docs/sprints/sprint-4.md`](docs/sprints/sprint-4.md#deploy-inicial-workers-builds-pendente-desde-o-sprint-1).
 
+## Artes do portfólio
+
+Cada projeto de `src/data/projects.ts` tem uma imagem em `src/assets/projects/<slug>.png`. O build gera as versões AVIF e WebP em 480, 800, 1200, 1600 e 2000 px de largura (`imagetools.config.ts`), e o navegador escolhe a menor que serve: no celular, no máximo a de 1200.
+
+| Item                     | Recomendação                                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| Dimensões                | **2000 × 1250 px** (16:10). Menor que isso, a versão de 2000 sai ampliada.                                                 |
+| Formato do arquivo-fonte | PNG, ou JPEG/WebP de alta qualidade, em sRGB                                                                               |
+| Peso do arquivo-fonte    | até **2 MB** (o que vai para o site é o AVIF/WebP gerado no build)                                                         |
+| Margem de segurança      | **5% em cada borda, obrigatória em cima e embaixo**: no desktop o card fixado mostra a imagem em 16:9 e corta essas faixas |
+| Texto dentro da arte     | evitar texto pequeno: no celular a arte aparece com ~350 px de largura                                                     |
+| Nome do arquivo          | o `slug` do projeto (ex.: `mp-kicks.png`)                                                                                  |
+
+Para trocar uma arte, substitua o arquivo mantendo o nome; nenhum componente precisa mudar.
+
+**Tamanho dos textos de cada projeto:** nome até ~25 caracteres, categoria até ~30 (vai numa pílula) e descrição de uma frase, até ~90 caracteres (no desktop o card fixado mostra uma linha e corta o resto com reticências; o texto completo continua na página para leitores de tela). As tecnologias (`stack`) não aparecem no card; ficam para as futuras páginas de case. Para conferir um caso extremo, `npm run dev` e abra `/dev/worst-case.html` (página só de desenvolvimento, fora do build).
+
 ## Segurança
 
 Resumo do ADR-019 (modelo de ameaças em [`docs/decisions.md`](docs/decisions.md)):
