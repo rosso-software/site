@@ -57,7 +57,7 @@ Gerenciador de pacotes: **npm 11.19** (`packageManager` no `package.json`, que o
 | `npm run lint` | ESLint + `tsc -b --noEmit` + `prettier --check .` |
 | `npm run format` | `prettier --write .` |
 | `npm test` | Vitest (`tests/`) |
-| `npm run check:secrets` | procura segredos em `dist/` (também roda no fim do build) |
+| `npm run check:secrets` | procura segredos em `dist/` (também roda no fim do build); `node scripts/check-secrets.ts --dir <pasta>` verifica outra pasta (ex.: assets baixados do site publicado) |
 | `npm run cf-typegen` | `wrangler types` (gera `worker-configuration.d.ts`) |
 | `npm run deploy` | `npm run build && wrangler deploy` (normalmente o deploy é feito pelo Workers Builds) |
 
@@ -83,6 +83,7 @@ Se algum comando mudar, atualize esta tabela.
 │  ├─ assets/                     # brand/ (SVGs), projects/ (imagens)
 │  └─ styles/global.css           # Tailwind + @theme (tokens)
 ├─ tests/                         # Vitest (schema, e-mail, origin, handler do Worker, utilitários)
+├─ dev/worst-case.html  src/dev/  # página só de dev com dados de pior caso (break-ui); fora do build
 ├─ .github/dependabot.yml         # atualizações semanais de dependências
 └─ docs/  brief.md  decisions.md  sprints/
 ```
@@ -106,7 +107,9 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - **Carmim claro `#E05561`** (`brand-light`): **todo texto em carmim**: texto pequeno (números de seção, links, etiquetas) e o destaque em itálico do h1 (ADR-018), com 5,6:1 sobre `#000` e 5,1:1 sobre `#111`. Também é a cor do anel de foco. O `#9B111E` sobre preto dá só 2,5:1, então nunca deve ser usado em texto pequeno. Ver ADR-011.
 - **Nunca** fundo inteiro em carmim. Sem gradientes chamativos, sem 3D, sem sombras pesadas.
 - Títulos em **Inter Display** (`font-display` = Inter variável com eixo `opsz`), tracking negativo (`tracking-display`; o h1 usa `tracking-hero`). Destaque do h1 em itálico `brand-light`. Texto em Inter.
-- **Outfit só no logo** (`font-logo`, peso 400): símbolo vazado + "rosso software" em Outfit Regular, minúsculo. Não use Outfit em mais nada.
+- **Outfit só no logo** (`font-logo`, peso 400): símbolo vazado + "rosso software" em Outfit Regular, minúsculo. Não use Outfit em mais nada (o "rosso software" grande e discreto no fim do footer é o logo).
+- **Raios (Sprint 5):** pílula (`rounded-full`) em botões, etiquetas e marcadores; `rounded-md` (6px) em contêineres, campos e tags; mídia (imagens do portfólio) com cantos retos. Nada de `rounded-lg/xl/2xl`.
+- **Seções:** `ui/Section` tem `spacing` (`compact`/`base`/`loose`), `divider` e `layout` (`stacked`/`split`). Varie entre seções vizinhas; não volte a um ritmo único.
 - Preload só das fontes acima da dobra (`fontPreloads` em `src/prerender.tsx`).
 
 ## Animações (regras)
@@ -125,9 +128,13 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - `gsap.matchMedia` só chama a função quando pelo menos uma condição bate: use `MOTION_CONDITIONS` (tem `motionOk` e `reduceMotion`, um dos dois sempre bate).
 - Use as condições de `presets.ts` (`MEDIA`, `MOTION_CONDITIONS`). Animação que não muda entre desktop e mobile usa só `MEDIA.motionOk`, para o resize não repeti-la.
 - Animações de componentes Radix (menu, accordion) ficam em CSS (`@keyframes` no `@theme`), com `motion-reduce:animate-none`.
+- **Portfólio (Sprint 5, ADR-009):** card único (imagem + faixa de informação dentro); largura no token `--spacing-portfolio-card` (até 76vw, limitada pela altura); no pin a imagem é 16:9 (`object-cover`, corta a margem de segurança de 5% em cima e embaixo da arte). Mudou a faixa de informação? Rode `dev/worst-case.html` e confira que o pin cabe na tela em 1366×640.
 - **Pin** (portfólio, ADR-009): `refreshPriority: 1` quando o pin pode ser criado depois dos triggers das seções de baixo (ex.: recriado pelo `matchMedia`). Sem overflow, sem pin (guarda de distância conferida após cada `refresh`). Conteúdo focável dentro de algo movido pelo scroll usa `scrollTo(top)` do `useSmoothScroll` no `focusin`.
 
 ## Regras de conteúdo
+
+- **Escopo de serviços:** sites (landing pages) e sistemas. Automação saiu por enquanto (ADR-020).
+- **Artes do portfólio:** 2000×1250, margem de segurança de 5% obrigatória em cima e embaixo (o pin corta em 16:9).
 
 - Projetos-conceito **sempre** com a etiqueta "Projeto conceito". Nunca apresentar conceito como cliente real.
 - **Não colocar CNPJ** (o titular ainda atua como pessoa física).
@@ -140,7 +147,8 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - Mensagens **curtas, no padrão do usuário**, tipo em inglês + descrição em pt-BR: `feat: adiciona seção de preços`, `chore: configura lint`, `docs: atualiza registro do sprint 2`. Contexto longo vai na descrição do PR, não no commit.
 - **Sem trailer `Co-Authored-By`** nem qualquer outra linha extra na mensagem.
 - Remote `origin` = `https://github.com/rosso-software/site.git` (repositório já existe). Primeiro push: `git push -u origin main`.
-- **Fluxo por sprint (ADR-015):** Sprint 1 direto na `main`; Sprints 2–5 em uma branch por sprint (`sprint-N/<tema>`) + Pull Request para a `main`, com o contexto longo na descrição do PR. Comandos em "Commits previstos" de cada arquivo em `docs/sprints/`.
+- **Fluxo por sprint (ADR-015):** Sprint 1 direto na `main`; Sprints 2–5 em uma branch por sprint ou fase (`sprint-N/<tema>`) + Pull Request para a `main`, com o contexto longo na descrição do PR. Comandos em "Commits previstos" de cada arquivo em `docs/sprints/`.
+- **Merge:** "Rebase and merge" no GitHub (sem squash). Depois do merge, a branch é apagada no GitHub e localmente (`git branch -D sprint-N/<tema>`), e a próxima nasce da `main` atualizada (`git switch main && git pull && git switch -c …`).
 
 ## Segurança
 
@@ -164,10 +172,10 @@ O repositório é **público**. Regras obrigatórias:
 
 ## Pendências abertas
 
-- **Deploy inicial (pendente desde o Sprint 1):** o Worker `rosso-site` ainda não existe no painel ("No projects found"), então não há URL `https://rosso-site.rosso-software.workers.dev` nem URLs de preview. O passo a passo atualizado (Workers Builds, previews, variáveis de build e secrets) está em `docs/sprints/sprint-4.md`, seção "Deploy inicial". Os secrets do Sprint 4 só podem ser cadastrados depois que o Worker existir. Neste momento o deploy é só no `workers.dev` (testes); o domínio `rossosoftware.com` é do Sprint 5.
-- **Depois do deploy (titular):** conferir os cabeçalhos em securityheaders.com e o `X-Robots-Tag` com `curl -I` no `workers.dev` e numa preview.
+- **Deploy:** feito; `https://rosso-site.rosso-software.workers.dev` no ar (cabeçalhos e `X-Robots-Tag` conferidos com `curl -I` no Sprint 5a). O domínio `rossosoftware.com` é da fase 5b, bloqueado até a revisão da política de privacidade.
+- **Titular:** nota do securityheaders.com (produção e preview) e conferir no painel do Turnstile que a site key publicada termina em `Qhc8`.
 - **Política de privacidade:** texto proposto, com trechos marcados "a revisar"; revisão por um profissional antes do lançamento (Sprint 5).
-- **`npm audit`:** 4 vulnerabilidades do `undici` dentro do `@cloudflare/vite-plugin` 1.65 (só ferramentas de dev, sem impacto no Worker nem no bundle). Corrigidas no 1.66.0 (publicado em 2026-10-28): entra pelo PR do Dependabot (quarentena).
+- **`npm audit` (2026-10-31):** 0 nas dependências de produção; 17 em ferramentas de dev (`minimatch` na cadeia do ESLint/typescript-eslint, `undici` no `@cloudflare/vite-plugin` 1.65). Entram pelos PRs do Dependabot (quarentena); o PR do TypeScript 7 é fechado (ADR-002).
 - **Testes em dispositivo real** (Sprint 3): Android e, se possível, Safari/iPhone, pela URL de preview, que depende do deploy inicial.
 
 ## Ideias futuras
@@ -175,6 +183,7 @@ O repositório é **público**. Regras obrigatórias:
 Fora do escopo atual; só entram com decisão do titular.
 
 - **Contador global diário de envios (Durable Object):** teto rígido de e-mails por dia, para proteger a cota do Resend (ADR-008). Também pré-requisito de uma eventual auto-resposta ao visitante (hoje descartada).
+- **Páginas de case (`/cases/<slug>`, ADR-021, proposta):** contexto, solução, telas, stack e resultados por projeto, com o "Ver projeto" no fim. Depois da 5b (lançamento), sem sprint fixo. Já preparado: `Project.href` (destino do card) separado de `url` (endereço do projeto).
 - **Símbolo RS em 3D (three.js):** Sprint 6 opcional, pós-lançamento. Contorno do símbolo em 3D, carregado sob demanda (lazy) só no desktop e só quando visível, com orçamento de performance definido antes. Hoje está descartado pelo peso (~150 KB gzip) e pela identidade 2D (ADR-017).
 
 ## Licença
