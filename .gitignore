@@ -17,6 +17,13 @@ coverage
 # Briefing original (fora do repositório público)
 PROMPT-CLAUDE-CODE-site-rosso.md
 
+# Saída de skills de design (impeccable, taste-skill): não versionar.
+# A fonte da verdade continua sendo docs/brief.md e CLAUDE.md.
+.impeccable/
+.taste-skill/
+PRODUCT.md
+DESIGN.md
+
 # Sistema / editor
 .DS_Store
 *.log
