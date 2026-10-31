@@ -1,4 +1,4 @@
-import { CONTROL_HEIGHT, TEXTAREA_HEIGHT } from '@/components/contact/FormField'
+import { CONTROL_HEIGHT, TEXTAREA_HEIGHT, TURNSTILE_SLOT } from '@/components/contact/FormField'
 import { contact } from '@/data/contact'
 import { cn } from '@/lib/cn'
 
@@ -30,7 +30,12 @@ type Props = {
  */
 export function ContactFormSkeleton({ message, className }: Props) {
   return (
-    <div className={cn('rounded-2xl border border-border bg-surface p-6 sm:p-8', className)}>
+    <div
+      className={cn(
+        '@container/form rounded-md border border-border bg-surface p-6 sm:p-8',
+        className,
+      )}
+    >
       <p className={cn('mb-8 text-sm', message ? 'text-brand-light' : 'text-muted')}>
         {message ?? copy.intro}
       </p>
@@ -44,12 +49,12 @@ export function ContactFormSkeleton({ message, className }: Props) {
             <span className="block text-sm font-medium">
               <span className="rounded bg-surface-2 text-transparent">{label}</span>
             </span>
-            <div className={cn('rounded-lg border border-border bg-surface-2', height)} />
+            <div className={cn('rounded-md border border-border bg-surface-2', height)} />
           </div>
         ))}
 
-        {/* Turnstile slot (65px). */}
-        <div className="h-[65px] rounded-lg bg-surface-2" />
+        {/* Turnstile slot, same height as the widget. */}
+        <div className={cn(TURNSTILE_SLOT, 'rounded-md bg-surface-2')} />
 
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <span className="inline-flex h-12 items-center justify-center rounded-full bg-surface-2 px-7 text-base font-medium whitespace-nowrap text-transparent sm:shrink-0">

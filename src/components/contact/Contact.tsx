@@ -29,19 +29,23 @@ export function Contact() {
   const loadForm = useInView(formSlotRef, { rootMargin: PRELOAD_MARGIN })
 
   return (
-    <Section section={sections.contact}>
-      <div className="grid gap-6 lg:grid-cols-2 lg:items-start lg:gap-8">
-        {/* Sticky on desktop: the main channel stays in view while the form is filled in. */}
+    <Section section={sections.contact} spacing="loose" divider>
+      <div className="grid gap-14 lg:grid-cols-2 lg:items-start lg:gap-12">
+        {/*
+         * The main channel is set as a statement, not as a second card next to
+         * the form: title first, then the reply-time promise and the button.
+         * Sticky on desktop, so it stays in view while the form is filled in.
+         */}
         <div
           data-reveal
-          className="flex flex-col gap-8 rounded-2xl border border-brand bg-surface p-6 sm:p-10 lg:sticky lg:top-[calc(var(--spacing-header)+2rem)]"
+          className="flex flex-col gap-8 border-l border-brand pl-6 sm:pl-10 lg:sticky lg:top-[calc(var(--spacing-header)+3rem)]"
         >
-          <p className="text-lg text-pretty text-muted">{contact.intro}</p>
-          <div className="space-y-3">
-            <h3 className="font-display text-2xl font-medium tracking-display sm:text-3xl">
+          <div className="space-y-4">
+            <h3 className="font-display text-3xl font-medium tracking-display text-balance sm:text-4xl">
               {contact.whatsappTitle}
             </h3>
-            <p className="text-muted">{contact.whatsappText}</p>
+            <p className="text-lg text-pretty text-muted">{contact.whatsappText}</p>
+            <p className="text-pretty text-muted">{contact.intro}</p>
           </div>
           <Button
             href={buildWhatsAppUrl(site.whatsappMessage)}
