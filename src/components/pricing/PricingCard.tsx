@@ -75,7 +75,7 @@ export function PricingCard({ plan }: Props) {
         rel="noopener noreferrer"
         variant={plan.featured ? 'primary' : 'outline'}
         // Labels come from data and can be long: they wrap instead of widening the card.
-        className="h-auto min-h-10 w-full self-end py-2.5 text-center whitespace-normal"
+        className="h-auto min-h-11 w-full self-end py-3 text-center whitespace-normal"
       >
         {ctaLabel}
         <span className="sr-only"> ({plan.name}, abre o WhatsApp em nova aba)</span>
