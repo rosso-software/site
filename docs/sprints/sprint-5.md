@@ -396,11 +396,14 @@ Ver o fim do Registro.
   | Local com brotli², `main` | 5 | 95 (88–96) | 100 | 100 | 100 | 2,78s | 1,65s | 46ms | 0 | 339 KB |
   | Local com brotli², 5b | 5 | **97** (94–97) | 100 | 100 | 100 | **2,40s** | 1,65s | 45ms | 0 | **265 KB** |
   | `vite preview` sem compressão³, antes → depois | 3 | 72 → 73 | 100 | 100 | 100 | 5,14 → 4,82s | 3,92s | 46 → 44ms | 0 | 798 → 725 KB |
-  | Preview da branch (`workers.dev`) | 3 | _depois do push_ | | | | | | | | |
+  | Preview da branch, 1ª rodada | 3 | 88 (86–92) | 100 | 100 | 69¹ | 3,12s | 2,30s | 58ms | 0 | 308 KB |
+  | **Produção × preview, intercalados⁴** | 5 + 5 | **88 → 93** | 100 | 100 | 69¹ | **3,40 → 2,79s** | 2,21 → 2,19s | 47 → 53ms | 0 | **383 → 308 KB** |
 
   ¹ Só o `is-crawlable` reprova: é o `noindex` do `workers.dev`, esperado. A nota de SEO final sai em `rossosoftware.com`.
   ² Servidor estático com brotli no scratchpad, igual para os dois builds (o `main` num worktree temporário): é o que mais se aproxima da CDN.
   ³ O `vite preview` não comprime: o JS de 438 KB cru domina o FCP simulado; só serve para comparar.
+  ⁴ Em 2026-11-01, uma execução de cada por vez, para os dois ambientes pegarem a mesma rede. Produção: 85, 87, 88, 89, 90; preview: 94, 93, 93, 88, 93. Juntando as 8 execuções de cada, a mediana fica em 88,5 (produção) e **92,5 (preview)**.
+  - **Speed Index em dois patamares** (2,5–2,8s ou 3,8–5,1s), igual na produção e na preview: é o que derruba as rodadas para 85–88. No filmstrip, as rodadas lentas começam com frames **brancos** até o primeiro paint simulado (~2,3s), e as rápidas com frames **pretos** desde o início. O HTML chegou em menos de 110ms nas duas. Como a página é preta, o SI conta o progresso visual a partir desse primeiro frame: o branco inicial "atrasa" a página inteira. Conclusão: artefato do laboratório, sem relação com as mudanças da 5b nem com a intro. Nada foi alterado; o dado de campo (CrUX/Search Console) depois do lançamento é o que decide.
   - **LCP:** `h1#hero-titulo` em todas. **JS inicial:** 147,8 KB gz (sem mudança); o Lighthouse estima ~59 KB ainda não usados no carregamento (GSAP, ScrollTrigger, Radix), que rodam no scroll e na interação. Mantido: Perf ≥ 90 com folga, e adiar mudaria o tempo da entrada do hero (regra: animação só muda com o ok do titular). INP: só em campo (CrUX/Search Console depois do lançamento); TBT como proxy.
 
 - **Fontes** (ADR-018; skill `animation-performance` no diagnóstico: fontes e JS disputando banda antes do LCP):
@@ -430,6 +433,10 @@ Ver o fim do Registro.
   - **Manual (titular):** leitor de tela (Orca/NVDA/VoiceOver) e aparelhos Android/iPhone.
 - **SEO:** ADR-022. OG e logo claro exportados pelo titular. O placeholder neutro do OG ficou só durante a sprint e saiu com a arte.
 - **README:** reescrito para o repositório público (destaques, stack, arquitetura, estrutura, como rodar, variáveis, deploy, fluxo, conteúdo, fontes, segurança, licença, créditos). Sem chaves, IDs de conta nem números do rate limit; licença mantida (ADR-006, decisão do titular).
+- **Preview da branch (`sprint-5-lancamento-rosso-site.rosso-software.workers.dev`, 2026-11-01):**
+  - `curl -I` em `/`, `/privacidade`, `/nao-existe` (404), `/robots.txt`, `/sitemap.xml`, `/og-image.png`, `/logo-light.png` e na API: CSP, HSTS, nosniff, Referrer-Policy e Permissions-Policy em todos; `Cache-Control: public, max-age=31536000, immutable` só em `/assets/*` (JS, CSS, fontes), o resto com `max-age=0, must-revalidate`.
+  - Canonical, `og:image` e o logo do JSON-LD apontando para `rossosoftware.com`; sitemap e robots corretos. `GET /api/health` → 200 (`HEAD` → 405, esperado: a rota só aceita `GET`).
+  - **Achado:** nas URLs de **preview**, a Cloudflare grava `X-Robots-Tag: noindex` e substitui o nosso `noindex, nofollow`, até nas respostas do Worker. No `workers.dev` de produção continua `noindex, nofollow`. O objetivo (fora do índice) vale nos dois. Registrado no ADR-019.
 - **Domínio:** só `docs/launch-domain.md` e ADR-024. **Achado:** com `routes`, o `workers_dev` passa a `false` por padrão e o `preview_urls` o acompanha (doc do Wrangler); o PR do lançamento declara os dois como `true`, senão o endereço de testes e as previews sairiam do ar. Nenhuma mudança de código necessária.
 - **Desvios do plano:**
   - Origem das fontes: `inter-ui` no lugar do Fontsource, mais o `gasp`/`prep` (não previstos; necessários para o ajuste 1 sem mudar a renderização).
@@ -445,6 +452,10 @@ Ver o fim do Registro.
     - nota do securityheaders.com;
     - site key `…Qhc8` no painel;
     - decisão sobre o Dependabot #7 (`@types/node` 26).
-  - **Depois do push:** Lighthouse e `curl -I` na URL de preview da branch.
   - **Lançamento:** `docs/launch-domain.md`.
-- **Build / lint / testes / audit:** ver o fechamento abaixo.
+- **Build / lint / testes / audit (2026-11-01):**
+  - `npm run build`: OK, sem avisos; mount 147,9 KB gz, main 18,2 KB gz, ContactForm 25,9 KB gz (iguais à 5a); `check:secrets` sem segredos; OG e logo conferidos (dimensões).
+  - `npm run lint`: ESLint, `tsc -b` e Prettier sem erros.
+  - `npm test`: 8 arquivos, 110 testes (+16: SEO e fontes). `npm run test:e2e`: 48 passando, 6 pulados (só valem no outro viewport).
+  - `npm audit`: produção 0; dev 17 (16 moderadas, 1 alta), iguais à 5a.
+- **URL de preview:** `https://sprint-5-lancamento-rosso-site.rosso-software.workers.dev`
