@@ -1,0 +1,14 @@
+# Secrets do Worker para o dev e o preview locais.
+# Copie para .dev.vars (ignorado pelo git): cp .dev.vars.example .dev.vars
+# Produção: npx wrangler secret put <NOME>
+# Previews: npx wrangler preview base-config secret put <NOME>
+
+# Secret de TESTE do Turnstile (documentação da Cloudflare):
+#   1x0000000000000000000000000000000AA  sempre passa
+#   2x0000000000000000000000000000000AA  sempre falha (testa o 403)
+TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA
+
+# Valor inválido de propósito: o Resend recusa o envio e nenhum e-mail sai.
+# Para testar o envio real, troque por uma chave do Resend ("Sending access"),
+# sabendo que o formulário passa a mandar e-mails de verdade.
+RESEND_API_KEY=troque-pela-chave-do-resend
