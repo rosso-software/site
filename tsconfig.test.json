@@ -2,11 +2,12 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
     "target": "ES2023",
-    "lib": ["ES2023"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     // Node globals (Request, Response, fetch) for the Worker handler tests;
-    // vite/client for `import.meta.env` in src/lib/env.ts.
+    // vite/client for `import.meta.env` in src/lib/env.ts. DOM for the code
+    // the e2e tests run in the page (page.evaluate).
     "types": ["node", "vite/client"],
     "skipLibCheck": true,
 
@@ -26,5 +27,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["tests", "vitest.config.ts"]
+  "include": ["tests", "e2e", "vitest.config.ts", "playwright.config.ts", "scripts/vendor.d.ts"]
 }

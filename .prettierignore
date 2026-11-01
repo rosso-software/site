@@ -1,5 +1,7 @@
 dist
 coverage
+test-results
+playwright-report
 .wrangler
 node_modules
 package-lock.json
