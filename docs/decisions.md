@@ -557,6 +557,8 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **Assets publicados:** HTML, JS (inclusive o chunk do form) e CSS baixados e verificados com `check-secrets.ts --dir` (opção nova). Sem chave do Resend (padrão nem valor exato). Um único `0x4…`: o retorno da função que lê a site key pública, tolerado pelo valor exato depois de conferido no código (titular confere os últimos caracteres no painel).
 - **`npm audit`:** 0 vulnerabilidades nas dependências de produção; 17 em ferramentas de dev (minimatch na cadeia do ESLint, undici no vite-plugin), esperando o Dependabot (quarentena).
 
+**`X-Robots-Tag` nas previews (Sprint 5b, 2026-11-01).** Nas URLs de preview (`<branch>-rosso-site.rosso-software.workers.dev`), a plataforma responde `X-Robots-Tag: noindex`, substituindo o `noindex, nofollow` do `_headers` e do Worker. No `workers.dev` de produção, o nosso valor continua. Sem ação: o que importa (ficar fora do índice) vale nos dois.
+
 **Cache dos assets (Sprint 5b, 2026-11-01).** `scripts/security-headers.ts` grava `/assets/*` com `Cache-Control: public, max-age=31536000, immutable`: todo arquivo dali tem hash de conteúdo no nome (conferido: 49 de 49), então uma versão nova é sempre uma URL nova. O script confere os nomes a cada build: arquivo sem hash em `/assets` (ex.: uma pasta `public/assets/` copiada como está) recebe `! Cache-Control` (remove o cabeçalho herdado, sintaxe do `_headers`) e um aviso no log. HTML e arquivos do `public/` continuam com o padrão da plataforma (`max-age=0, must-revalidate`).
 
 ## ADR-020 — Automação fora do escopo (por enquanto)
