@@ -8,7 +8,14 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default defineConfig([
-  globalIgnores(['dist', 'coverage', '.wrangler', 'worker-configuration.d.ts']),
+  globalIgnores([
+    'dist',
+    'coverage',
+    '.wrangler',
+    'worker-configuration.d.ts',
+    'test-results',
+    'playwright-report',
+  ]),
 
   {
     files: ['**/*.{js,ts,tsx}'],
@@ -41,9 +48,9 @@ export default defineConfig([
     languageOptions: { globals: globals.serviceworker },
   },
 
-  // Node: configs, build scripts and unit tests
+  // Node: configs, build scripts, unit and e2e tests
   {
-    files: ['*.{js,ts}', 'scripts/**/*.ts', 'tests/**/*.ts'],
+    files: ['*.{js,ts}', 'scripts/**/*.ts', 'tests/**/*.ts', 'e2e/**/*.ts'],
     languageOptions: { globals: globals.node },
   },
 ])
