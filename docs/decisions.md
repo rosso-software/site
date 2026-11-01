@@ -15,16 +15,19 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 009 | Animações: GSAP/useGSAP + Lenis, marquee em CSS | Aceita (marquee removido, ADR-016) |
 | 010 | Componentes: shadcn/Radix e 21st.dev caso a caso | Aceita |
 | 011 | Contraste: carmim claro para texto pequeno | Aceita |
-| 012 | Favicons e OG exportados do Figma | Aceita |
+| 012 | Favicons e OG exportados do Figma | Aceita (OG e logo claro entregues na 5b) |
 | 013 | Imagens com vite-imagetools | Aceita |
 | 014 | Variáveis de ambiente com prefixo `PUBLIC_` | Aceita |
 | 015 | Fluxo Git: commits pelo usuário, sprints em branch + PR, rebase and merge | Aceita (merge e limpeza no Sprint 5) |
 | 016 | Seção Stack removida | Aceita |
 | 017 | three.js fora do site por enquanto | Aceita |
-| 018 | Intro de marca + hero tipográfico | Aceita |
+| 018 | Intro de marca + hero tipográfico | Aceita (fontes recortadas na 5b) |
 | 019 | Segurança do formulário e do site (modelo de ameaças) | Aceita |
 | 020 | Automação fora do escopo (por enquanto) | Aceita |
 | 021 | Páginas de case (`/cases/<slug>`) | Proposta (futuro) |
+| 022 | SEO técnico gerado no pré-render | Aceita |
+| 023 | Testes e2e de acessibilidade e CSP (Playwright + axe) | Aceita |
+| 024 | Domínio: Custom Domain + Redirect Rule do `www` | Aceita (a aplicar no lançamento) |
 
 ---
 
@@ -96,6 +99,13 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **@cloudflare/vite-plugin 1.65:** o `vite build` grava `dist/<worker>/.dev.vars` com os valores locais (para o `vite preview`); o `vite preview` lê esse arquivo, não o `process.env`. Ver a regra de segurança no `CLAUDE.md`.
 - **Vite 8:** o CORS padrão do dev/preview repete `Access-Control-Allow-Origin` para origens localhost em todas as respostas; desligado (`server.cors`/`preview.cors: false`) para o local se comportar como a produção.
 - **React 19.3:** `useEffectEvent` estável, usado no `TurnstileWidget` para os callbacks.
+
+**Versões instaladas na Sprint 5b (2026-11-01).**
+- **Dependabot #5** (mergeado pelo titular): typescript-eslint 8.72.0 → 8.72.1. **#6** (TypeScript 7) ignorado e fechado (`@dependabot ignore this major version`), pelo motivo acima.
+- **Novas (dev):** `@playwright/test` 1.64.1 e `@axe-core/playwright` 4.14.0 (ADR-023); `subset-font` 2.9.0, `harfbuzzjs` 1.6.4, `fontverter` 2.0.0 e `inter-ui` 4.1.1 (fontes, ADR-018). Todas com mais de 7 dias de publicação; nenhuma tem script de instalação, então o `allowScripts` não mudou e o Workers Builds não baixa navegador.
+- **Removida:** `@fontsource-variable/inter` (a origem do Inter passou a ser o `inter-ui`, ADR-018).
+- **Lighthouse 13.5.0** rodado via `npx` no scratchpad, fora das dependências (a 13.6.0 tinha 4 dias).
+- **`npm audit`:** produção 0; dev 17 (16 moderadas, 1 alta), as mesmas da 5a (`minimatch` na cadeia do ESLint, `undici` no vite-plugin 1.65). As dependências novas não acrescentaram nenhuma.
 
 ## ADR-003 — Backend: Worker no mesmo projeto via @cloudflare/vite-plugin
 **Data:** 2026-10-20 · **Status:** Aceita
@@ -275,6 +285,12 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 
 **Consequências.** Menos dependências e menos código para manter. A troca é só substituir os arquivos no `public/`. Pré-requisito do Sprint 5.
 
+**Sprint 5b (2026-11-01).**
+- **Entregues pelo titular:** `og-image.png` (1200×630) e um arquivo novo, `logo-light.png` (512×512, símbolo carmim sobre branco), para o `logo` do JSON-LD: o Google mostra o logo sobre fundo branco, e o `icon-512.png` (carmim sobre preto) ficaria escuro lá. Os dois são PNG opacos.
+- Enquanto o OG não chegava, entrou um placeholder neutro (preto, só o texto "imagem provisória"), com aviso em todo build; saiu quando a arte chegou.
+- **O build confere** que os dois existem com as dimensões declaradas em `src/data/seo.ts` e falha se não (`scripts/prerender.ts`): uma exportação errada só apareceria no preview de uma rede social ou no Search Console.
+- Favicons continuam os provisórios do Sprint 1 (pendência do titular).
+
 ## ADR-013 — Imagens com vite-imagetools
 **Data:** 2026-10-20 · **Status:** Aceita
 
@@ -436,6 +452,41 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
   - estilos "desenha e apaga" e "cometa" (preteridos pelo titular).
 - **Lighthouse mobile:** sem mudança relevante. LCP mediano ~5,0s (antes 4,97s), CLS 0, TBT ~62ms (antes ~53ms), score 72–73. O FCP subiu ~0,1s, coerente com o JS `main` 1 KB gzip maior.
 
+**Fontes recortadas (Sprint 5b, 2026-11-01).**
+- **Contexto:** as duas fontes do Inter no preload somavam 153 KB (normal 73 + itálico 80) e disputavam a banda com o CSS e o JS no carregamento mobile. O design usa só os pesos 400 e 500 e o itálico só no destaque do h1 (sempre ≥ 48px).
+- **Decisão:** `scripts/subset-fonts.ts` (`npm run fonts`) gera dois arquivos versionados em `src/assets/fonts/`:
+  - `inter-latin-normal.woff2` (**51 KB**): variável, eixo `opsz` inteiro (14–32, o corte "Display" dos títulos) e `wght` limitado a **400–500**;
+  - `inter-latin-italic-display.woff2` (**25 KB**): instância estática em `opsz` 32 e peso **500**.
+  - Features OpenType: só as que o navegador aplica sozinho (`ccmp`, `locl`, `rvrn`, `rlig`, `liga`, `clig`, `calt`, `kern`, `mark`, `mkmk`) e `tnum` (`tabular-nums`).
+- **Caracteres (os mesmos nos dois arquivos):**
+
+  | Faixa | Conteúdo |
+  |---|---|
+  | `U+0020-007E` | Basic Latin (inclui `R$`) |
+  | `U+00A0-00FF` | Latin-1 Supplement: á, à, â, ã, ç, é, ê, í, ó, ô, õ, ú, ü, ×, ·, « » |
+  | `U+0100-017F` | Latin Extended-A (nomes e palavras estrangeiras: ł, ő, š, Œ…) |
+  | `U+02BB-02BC`, `U+02C6`, `U+02DA`, `U+02DC` | apóstrofos modificadores e acentos isolados |
+  | `U+0300-0304`, `U+0308`, `U+0327` | acentos combinantes (texto decomposto) |
+  | `U+2000-206F` | pontuação geral: — – “ ” ‘ ’ … • e espaços finos |
+  | `U+20AC`, `U+2122` | € e ™ |
+  | `U+2190-2193` | ← ↑ → ↓ |
+  | `U+2212`, `U+FEFF`, `U+FFFD` | sinal de menos, BOM e caractere de substituição |
+
+  O `@font-face` não declara `unicode-range`: cada estilo tem um arquivo só, e o que faltar cai na fonte do sistema por glifo.
+- **Limites (o que fica de fora):**
+  - **pesos fora de 400–500** (ex.: `font-semibold`, `font-bold`) não existem no arquivo: o navegador **sintetiza** o negrito a partir do 500;
+  - **itálico fora do h1** (texto corrido, outro peso ou tamanho) usa a instância de título (opsz 32, peso 500), e outro peso sai sintetizado;
+  - feature OpenType nova (ex.: `slashed-zero`, `ss01`) não tem efeito.
+  - **Se o design mudar** (peso, itálico em outro lugar, feature nova), ajuste o script e rode `npm run fonts`. O mesmo vale para uma atualização do `inter-ui`.
+- **Origem:** `inter-ui` 4.1.1 (arquivos oficiais do Inter 4.001, OFL), no lugar do `@fontsource-variable/inter` (removido). Os arquivos do Fontsource são divididos por subset: o `latin` **não tem `→`** e o Latin Extended-A fica num arquivo separado.
+- **`gasp` + `prep`:** os arquivos oficiais não têm hinting nem essas tabelas; o build do Google Fonts (de onde vêm os do Fontsource) as acrescenta. Sem elas, o FreeType do Chrome no Linux/Android espaçava o texto pequeno diferente (+25px numa linha de 14px/500, ~4%). O script grava as mesmas tabelas (iguais byte a byte às do Fontsource, como o `gftools fix-unhinted`), num escritor SFNT mínimo (`scripts/sfnt.ts`). Medido no Chrome com fonte antiga × nova: **larguras idênticas** em 14, 16, 24, 72 e 120px, normal e itálico.
+- **Verificação:**
+  - **Visual:** screenshots 1440 e 390 antes/depois, com uma amostra com acentuação no h1 em itálico, num título, no texto corrido e no eyebrow em caixa alta ("ação, coração, está, você, à, ü, —, “ ”, R$, →"). Sem mudança de layout nem de quebra de linha; sobra um deslocamento subpixel de no máximo ~0,5px nas bordas do h1 de 120px (arredondamento dos deltas de variação depois de limitar o `wght`). O `→`, que antes vinha da fonte do sistema, agora é o do Inter.
+  - **Automática:** `tests/fonts.test.ts` confere nos arquivos gerados a string de controle, o Latin Extended-A e outros caracteres em uso, e os eixos (`opsz` 14–32 e `wght` 400–500 no normal; itálico estático).
+- **Preload por página:** a home pré-carrega normal, itálico e Outfit; a privacidade, só normal e Outfit (lá não há itálico).
+- **Resultado (Lighthouse mobile, servidor local com brotli, mediana de 5):** Perf 95 → **97**, LCP 2,78 → **2,40s**, peso 339 → **265 KB**, CLS 0. O italic continua no preload: o CLS de 0,146 da tentativa (a) continua valendo.
+- **Alternativas:** `pyftsubset`/fonttools (dependência Python num projeto Node); manter o Fontsource como origem (sem `→` e com o Ext-A num segundo arquivo); `font-display: optional` no itálico (mudança visual no primeiro acesso lento, descartado sem consultar).
+
 ## ADR-019 — Segurança do formulário e do site (modelo de ameaças)
 **Data:** 2026-10-28 · **Status:** Aceita
 
@@ -506,6 +557,8 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **Assets publicados:** HTML, JS (inclusive o chunk do form) e CSS baixados e verificados com `check-secrets.ts --dir` (opção nova). Sem chave do Resend (padrão nem valor exato). Um único `0x4…`: o retorno da função que lê a site key pública, tolerado pelo valor exato depois de conferido no código (titular confere os últimos caracteres no painel).
 - **`npm audit`:** 0 vulnerabilidades nas dependências de produção; 17 em ferramentas de dev (minimatch na cadeia do ESLint, undici no vite-plugin), esperando o Dependabot (quarentena).
 
+**Cache dos assets (Sprint 5b, 2026-11-01).** `scripts/security-headers.ts` grava `/assets/*` com `Cache-Control: public, max-age=31536000, immutable`: todo arquivo dali tem hash de conteúdo no nome (conferido: 49 de 49), então uma versão nova é sempre uma URL nova. O script confere os nomes a cada build: arquivo sem hash em `/assets` (ex.: uma pasta `public/assets/` copiada como está) recebe `! Cache-Control` (remove o cabeçalho herdado, sintaxe do `_headers`) e um aviso no log. HTML e arquivos do `public/` continuam com o padrão da plataforma (`max-age=0, must-revalidate`).
+
 ## ADR-020 — Automação fora do escopo (por enquanto)
 **Data:** 2026-10-31 · **Status:** Aceita
 
@@ -541,3 +594,57 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 
 **Já preparado (Sprint 5a).** `Project.href` (opcional) é o destino do clique do card; sem ele, o card usa `url`. Quando os cases existirem, cada projeto recebe `href: '/cases/<slug>'` e continua com `url` (endereço do projeto real, para o botão "Ver projeto" da página). O visual do card não muda. As tags de stack continuam em `projects.ts`, só não aparecem no card.
 
+
+## ADR-022 — SEO técnico gerado no pré-render
+**Data:** 2026-11-01 · **Status:** Aceita
+
+**Contexto.** As meta tags estavam fixas nos HTMLs, com a URL canônica repetida em cada arquivo, sem Open Graph, JSON-LD, sitemap nem robots. O titular pediu a URL canônica num único lugar.
+
+**Decisão.**
+- **Uma fonte:** `site.url` (`src/data/site.ts`) é a única URL; `src/data/seo.ts` tem título, descrição e tipo de cada página, a imagem de compartilhamento, o logo e o `sameAs`. `src/lib/seo.ts` monta tudo (funções puras, testadas em `tests/seo.test.ts`).
+- **No pré-render** (`scripts/prerender.ts`): o `<title>` dos HTMLs (que fica só como fallback do dev) é trocado por título, `description`, canonical, Open Graph (`og:type`, `og:site_name`, `og:locale` `pt_BR`, `og:url`, `og:title`, `og:description`, `og:image` com largura/altura/alt) e Twitter Card (`summary_large_image`; título, descrição e imagem vêm das `og:*`). O mesmo script gera `sitemap.xml` (`/` e `/privacidade`, sem `lastmod` inventado) e `robots.txt`, e **falha** se houver cópias deles em `public/`.
+- **JSON-LD só na home:** `@graph` com `Organization` (`name`, `url`, `logo` 512×512, `email`, `areaServed` Brasil, `sameAs` omitido enquanto vazio) e `WebSite` (nome do site nos resultados). Sem endereço, telefone, avaliações ou notas. O `<` é escapado (`\u003c`) para nenhum valor fechar o `<script>`.
+  - **Por que `Organization` e não `ProfessionalService`:** este é um subtipo de `LocalBusiness`, e o Google exige `address` nos dados de negócio local; sem endereço público (titular pessoa física, sem CNPJ), a marcação ficaria incompleta ou inventada.
+- **CSP sem hash para o JSON-LD (decisão do titular):** `<script type="application/ld+json">` é um bloco de dados, não é executado, e o `script-src` não se aplica a ele. O `security-headers.ts` já o ignorava; `e2e/csp.spec.ts` prova que a página com o JSON-LD não gera violação.
+- **robots.txt × `X-Robots-Tag` × canonical:**
+  - o `robots.txt` é igual em todos os hosts e **permite** o rastreamento (controla rastreamento, não indexação);
+  - o `X-Robots-Tag: noindex, nofollow` (ADR-019) controla a indexação e só existe em `*.rosso-software.workers.dev`. Bloquear o rastreamento lá esconderia o `noindex`, e a URL poderia ser indexada "nua", só por links;
+  - o canonical aponta sempre para `rossosoftware.com`; no `workers.dev`, o `noindex` vence e o canonical só indica a versão oficial;
+  - antes do lançamento nada é indexado; depois, só o domínio oficial. Não há conflito.
+- **404:** estática, com `<meta name="robots" content="noindex">` e status 404 real (`not_found_handling`), conferida no e2e.
+
+**Alternativas.**
+- **Meta fixas nos HTMLs** (como antes): repetem a URL em vários arquivos e o OG em dobro.
+- **Plugin `transformIndexHtml` no `vite.config.ts`:** o config não resolve o alias `@/` dos dados; o pré-render já é o ponto que monta cada página.
+- **Hash do JSON-LD na CSP:** inofensivo, mas autoriza algo que nunca executa (preterido pelo titular).
+
+**Consequências.** Mudar o domínio, um título ou a imagem de compartilhamento é editar `src/data/`. Página nova (ex.: cases, ADR-021) = um item em `pages` do `src/prerender.tsx`, que já entra no sitemap. A nota de SEO do Lighthouse só é medida no domínio oficial (no `workers.dev` o `noindex` reprova o `is-crawlable`, como esperado).
+
+## ADR-023 — Testes e2e de acessibilidade e CSP (Playwright + axe)
+**Data:** 2026-11-01 · **Status:** Aceita
+
+**Contexto.** As auditorias de acessibilidade e CSP das sprints 4 e 5a eram scripts no scratchpad, fora do repositório. O titular pediu um teste automatizado.
+
+**Decisão.** `@playwright/test` + `@axe-core/playwright` como devDependencies, com a suíte em `e2e/` e `playwright.config.ts`:
+- **Servidor:** o próprio `vite preview` (workerd), que serve o `dist/` com o `_headers` real. Cada teste de CSP confere primeiro que a CSP está na resposta, para "sem violações" nunca passar por falta de política.
+- **Projetos:** `desktop` (1440×900) e `mobile` (390×844, toque, 3×).
+- **Nenhum e-mail:** um fixture aborta `POST /api/contact` em toda página antes de carregar.
+- **O que cobre:** axe com WCAG 2.0/2.1/2.2 A e AA em `/`, `/privacidade` e na 404, com movimento reduzido e com movimento (depois da intro e da rolagem completa, com o form e o Turnstile carregados); teclado (skip link, anel de foco, accordion, form com `aria-invalid`/`aria-describedby`/`role=status`, menu mobile com foco preso e Esc, link de card no pin); `prefers-reduced-motion` (sem gate, intro e pin); alvos de toque ≥ 44px no mobile (exceto links dentro de texto, exceção da WCAG 2.5.8); um h1, headings sem salto e landmarks; head de SEO, sitemap, robots e 404; sem scroll horizontal a 320 e 720px (zoom de 200%); CSP sem violações.
+- **Local, não no CI:** `npm run test:e2e` depois de `npm run build`. Não entra no `build` nem no Workers Builds (que não tem navegador e não deve publicar mais devagar por causa disso). Roda no fim de cada sprint e antes de abrir PR que mexa em UI, CSP, cabeçalhos ou SEO.
+
+**Alternativas.** **pa11y** (puppeteer à parte, sem testes de teclado); **Lighthouse CI** (só a nota, não testa interação); **GitHub Actions** com Playwright (CI de verdade, mas mais um pipeline e minutos para manter; pode vir depois).
+
+**Consequências.** O primeiro uso precisa de `npx playwright install chromium`. Achados da primeira rodada (corrigidos na 5b): link do logo com 24px de altura, botões dos planos com 40–42px e skip link focado com 36px.
+
+## ADR-024 — Domínio: Custom Domain + Redirect Rule do `www`
+**Data:** 2026-11-01 · **Status:** Aceita (a aplicar no lançamento, bloqueado pela revisão da política de privacidade)
+
+**Decisão.** Passo a passo em `docs/launch-domain.md`.
+- **Apex como Custom Domain** no `wrangler.jsonc` (`routes: [{ pattern: "rossosoftware.com", custom_domain: true }]`): versionado e revisado em PR; o deploy cria o registro DNS e o certificado. **O merge desse PR na `main` é o lançamento** (o Workers Builds publica na hora); ele só é aberto no dia.
+- **`workers_dev: true` e `preview_urls: true` explícitos no mesmo PR:** pela documentação do Wrangler, com `routes` o `workers_dev` passa a `false` por padrão, e o `preview_urls` o acompanha. Sem isso, o endereço de testes e as previews por branch sairiam do ar.
+- **`www` → 301 para o apex** por **Redirect Rule** + `AAAA www 100::` proxied: roda na borda antes do Worker, não gasta requisições do limite diário, não tem código e independe do deploy.
+- **Código:** nenhuma mudança. `ALLOWED_ORIGINS` já tem o apex e `isIndexableHost` já libera só `rossosoftware.com`.
+
+**Alternativas.** Custom Domain pelo painel (fora do controle de versão); redirect do `www` no Worker (segundo Custom Domain, tráfego pelo Worker e código só para isso); Bulk Redirects (feito para listas grandes de URLs).
+
+**Consequências.** Rollback = reverter o PR e desativar a regra. Os registros de e-mail (Email Routing e Resend) não são tocados em nenhum passo.

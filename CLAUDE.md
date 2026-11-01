@@ -23,7 +23,7 @@ O repositório é **público** e também é portfólio de um dev fullstack em bu
 
 Regra de versões: usar sempre a **versão estável mais recente compatível entre si**, não a versão citada em briefings. Na instalação, confirme as versões (`npm view <pacote> version`), atualize esta tabela e registre as mudanças de API em `docs/decisions.md` (ADR-002).
 
-| Camada | Escolha | Versão instalada (2026-10-21; Sprint 4 em 2026-10-27) |
+| Camada | Escolha | Versão instalada (2026-10-21; Sprint 4 em 2026-10-27; Sprint 5b em 2026-11-01) |
 |---|---|---|
 | Build | Vite | 8.3.x |
 | UI | React + React DOM | 19.3.x |
@@ -39,9 +39,9 @@ Regra de versões: usar sempre a **versão estável mais recente compatível ent
 | Backend / deploy | Cloudflare Workers + static assets, via @cloudflare/vite-plugin e wrangler | 1.65.x / 4.154.x |
 | Pré-render | script próprio pós-build (`scripts/prerender.ts`, `renderToString`) | — (ADR-004, plano B) |
 | Imagens | vite-imagetools (AVIF/WebP + `<picture>`; usa o sharp) | 12.0.x (config em `imagetools.config.ts`) |
-| Fontes | @fontsource-variable/inter (eixo `opsz`: texto e títulos "Inter Display", itálico verdadeiro) · @fontsource/outfit (só o logo, peso 400) | 5.3.x (ADR-018) |
-| Testes | vitest (config própria em `vitest.config.ts`) | 5.0.x |
-| Lint / formatação | ESLint 10 (typescript-eslint, react-hooks, react-refresh, jsx-a11y-x) + Prettier (plugin Tailwind) | eslint 10.13 · typescript-eslint 8.72 · prettier 3.9 |
+| Fontes | Inter 4.1 recortado por `scripts/subset-fonts.ts` (origem `inter-ui`, ferramenta `subset-font`): eixo `opsz` (texto e títulos "Inter Display"), pesos 400–500, itálico verdadeiro só no tamanho de título · @fontsource/outfit (só o logo, peso 400) | inter-ui 4.1.1 · subset-font 2.9 · outfit 5.3 (ADR-018) |
+| Testes | vitest (config própria em `vitest.config.ts`) · Playwright + axe-core (`e2e/`, `playwright.config.ts`, ADR-023) | vitest 5.0.x · @playwright/test 1.64.x · @axe-core/playwright 4.14.x |
+| Lint / formatação | ESLint 10 (typescript-eslint, react-hooks, react-refresh, jsx-a11y-x) + Prettier (plugin Tailwind) | eslint 10.13 · typescript-eslint 8.72.1 · prettier 3.9 |
 
 **Quarentena de dependências:** versão publicada há menos de ~7 dias só entra pelo PR do Dependabot (que já serve de período de espera e traz preview para testar). Exceção: vulnerabilidade crítica em código que vai para produção (Worker ou bundle do site), atualizada na hora em commit separado. Vulnerabilidade só em ferramenta de dev espera o Dependabot (registro no sprint).
 
@@ -57,6 +57,8 @@ Gerenciador de pacotes: **npm 11.19** (`packageManager` no `package.json`, que o
 | `npm run lint` | ESLint + `tsc -b --noEmit` + `prettier --check .` |
 | `npm run format` | `prettier --write .` |
 | `npm test` | Vitest (`tests/`) |
+| `npm run test:e2e` | Playwright + axe (`e2e/`) contra o build servido pelo `vite preview`: acessibilidade, teclado, movimento reduzido, alvos de toque, SEO e CSP. **Só local** (ver "Testes e2e") |
+| `npm run fonts` | regenera as fontes recortadas em `src/assets/fonts/` (`scripts/subset-fonts.ts`) |
 | `npm run check:secrets` | procura segredos em `dist/` (também roda no fim do build); `node scripts/check-secrets.ts --dir <pasta>` verifica outra pasta (ex.: assets baixados do site publicado) |
 | `npm run cf-typegen` | `wrangler types` (gera `worker-configuration.d.ts`) |
 | `npm run deploy` | `npm run build && wrangler deploy` (normalmente o deploy é feito pelo Workers Builds) |
@@ -66,11 +68,11 @@ Se algum comando mudar, atualize esta tabela.
 ## Estrutura
 
 ```
-├─ index.html  privacidade.html   # entries do Vite; meta tags/OG/JSON-LD estáticos
+├─ index.html  privacidade.html   # entries do Vite; o <head> de SEO é gerado no pré-render (ADR-022)
 ├─ imagetools.config.ts           # variantes das imagens (?project), usada no build e no pré-render
 ├─ worker/                        # Worker da Cloudflare: /api/* (health, contact), cabeçalhos, logs sem PII
-├─ scripts/                       # pós-build: prerender (ADR-004), security-headers (CSP/_headers) e check-secrets (ADR-019)
-├─ public/                        # favicons, OG, robots, sitemap, 404 (arquivos estáticos)
+├─ scripts/                       # pós-build: prerender + SEO (ADR-004/022), security-headers (CSP/_headers/cache), check-secrets (ADR-019); subset-fonts (manual)
+├─ public/                        # favicons, og-image.png, logo-light.png (JSON-LD), manifest, 404; robots e sitemap são gerados no build
 ├─ src/
 │  ├─ main.tsx  prerender.tsx  App.tsx   # prerender.tsx só roda no build (Node)
 │  ├─ privacy/                    # entry da página /privacidade
@@ -78,14 +80,15 @@ Se algum comando mudar, atualize esta tabela.
 │  ├─ components/intro/           # intro de marca (overlay da primeira visita, ADR-018)
 │  ├─ components/{layout,brand,ui}/
 │  ├─ hooks/  providers/
-│  ├─ data/                       # conteúdo editável: sections (numeração/âncoras), site, hero, services, projects, process, pricing, faq, contact, privacy
-│  ├─ lib/                        # animation/, contact/, whatsapp, format, env, cn, mount
-│  ├─ assets/                     # brand/ (SVGs), projects/ (imagens)
+│  ├─ data/                       # conteúdo editável: sections (numeração/âncoras), site (URL canônica), seo, hero, services, projects, process, pricing, faq, contact, privacy
+│  ├─ lib/                        # animation/, contact/, seo, whatsapp, format, env, cn, mount
+│  ├─ assets/                     # brand/ (SVGs), projects/ (imagens), fonts/ (Inter recortado por npm run fonts)
 │  └─ styles/global.css           # Tailwind + @theme (tokens)
-├─ tests/                         # Vitest (schema, e-mail, origin, handler do Worker, utilitários)
+├─ tests/                         # Vitest (schema, e-mail, origin, handler do Worker, SEO, fontes, utilitários)
+├─ e2e/  playwright.config.ts     # Playwright + axe contra o build (ADR-023)
 ├─ dev/worst-case.html  src/dev/  # página só de dev com dados de pior caso (break-ui); fora do build
 ├─ .github/dependabot.yml         # atualizações semanais de dependências
-└─ docs/  brief.md  decisions.md  sprints/
+└─ docs/  brief.md  decisions.md  sprints/  launch-domain.md
 ```
 
 Detalhes em `docs/brief.md` (seção "Arquitetura").
@@ -110,7 +113,8 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - **Outfit só no logo** (`font-logo`, peso 400): símbolo vazado + "rosso software" em Outfit Regular, minúsculo. Não use Outfit em mais nada (o "rosso software" grande e discreto no fim do footer é o logo).
 - **Raios (Sprint 5):** pílula (`rounded-full`) em botões, etiquetas e marcadores; `rounded-md` (6px) em contêineres, campos e tags; mídia (imagens do portfólio) com cantos retos. Nada de `rounded-lg/xl/2xl`.
 - **Seções:** `ui/Section` tem `spacing` (`compact`/`base`/`loose`), `divider` e `layout` (`stacked`/`split`). Varie entre seções vizinhas; não volte a um ritmo único.
-- Preload só das fontes acima da dobra (`fontPreloads` em `src/prerender.tsx`).
+- Preload só das fontes acima da dobra, por página (`fontPreloads` de cada página em `src/prerender.tsx`).
+- **Fontes recortadas (ADR-018):** o Inter tem só os pesos **400–500** e o itálico só no **tamanho de título, peso 500** (destaque do h1). Outro peso, itálico em outro lugar ou feature OpenType nova (ex.: `slashed-zero`) seriam sintetizados ou ignorados: ajuste `scripts/subset-fonts.ts` e rode `npm run fonts` antes. O `tests/fonts.test.ts` garante os caracteres do pt-BR e do Latin Extended-A.
 
 ## Animações (regras)
 
@@ -130,6 +134,20 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - Animações de componentes Radix (menu, accordion) ficam em CSS (`@keyframes` no `@theme`), com `motion-reduce:animate-none`.
 - **Portfólio (Sprint 5, ADR-009):** card único (imagem + faixa de informação dentro); largura no token `--spacing-portfolio-card` (até 76vw, limitada pela altura); no pin a imagem é 16:9 (`object-cover`, corta a margem de segurança de 5% em cima e embaixo da arte). Mudou a faixa de informação? Rode `dev/worst-case.html` e confira que o pin cabe na tela em 1366×640.
 - **Pin** (portfólio, ADR-009): `refreshPriority: 1` quando o pin pode ser criado depois dos triggers das seções de baixo (ex.: recriado pelo `matchMedia`). Sem overflow, sem pin (guarda de distância conferida após cada `refresh`). Conteúdo focável dentro de algo movido pelo scroll usa `scrollTo(top)` do `useSmoothScroll` no `focusin`.
+
+## SEO (ADR-022)
+
+- **URL canônica num lugar só:** `site.url` (`src/data/site.ts`). Canonical, `og:url`, `og:image`, JSON-LD, sitemap e robots saem dela.
+- Títulos, descrições, imagem de compartilhamento, logo e `sameAs` ficam em `src/data/seo.ts`. `sameAs` só com perfis que existem.
+- **Não crie** `public/sitemap.xml` nem `public/robots.txt`: são gerados no build, que falha se houver cópia.
+- `public/og-image.png` (1200×630) e `public/logo-light.png` (512×512, para fundo branco) são conferidos no build (dimensões).
+- JSON-LD é bloco de dados: não entra na CSP (o e2e prova que não há violação).
+
+## Testes e2e (ADR-023)
+
+- **Só local:** `npm run test:e2e` **não** faz parte do `npm run build` nem do Workers Builds (não instala navegador nem atrasa o deploy). Primeira vez: `npx playwright install chromium`.
+- **Quando rodar:** depois de `npm run build`, (1) no fim de toda sprint (ritual) e (2) antes de abrir PR que mexa em UI, componentes, CSP/cabeçalhos, `index.html`/`privacidade.html` ou SEO.
+- O servidor é o `vite preview` (workerd, `_headers` real). Um fixture aborta `POST /api/contact`: nenhum e-mail sai do e2e.
 
 ## Regras de conteúdo
 
@@ -157,7 +175,7 @@ O repositório é **público**. Regras obrigatórias:
 - `.env`, `.dev.vars`, `.wrangler/` e `PROMPT-CLAUDE-CODE-site-rosso.md` ficam no `.gitignore` **desde o primeiro commit**.
 - **Nenhuma chave secreta é commitada**: `RESEND_API_KEY` e `TURNSTILE_SECRET_KEY` ficam em `.dev.vars` (local) e, em produção, como **secrets do Worker** (`wrangler secret put`), digitados pelo próprio usuário.
 - Valores públicos podem ficar no código ou em variáveis `PUBLIC_*`: número do WhatsApp, `contato@rossosoftware.com`, `PUBLIC_TURNSTILE_SITE_KEY`.
-- O `.env.example` contém só nomes de variáveis e comentários, nunca valores reais.
+- O `.env.example` e o `.dev.vars.example` contêm só nomes, comentários e **valores de teste** (chaves de teste do Turnstile, chave do Resend inválida de propósito), nunca valores reais. O `.gitignore` libera só esses dois exemplos.
 - **Antes de mostrar os comandos de commit**, o Claude verifica o que entra: `git status`, revisão do diff e uma busca por padrões de segredo (`re_[A-Za-z0-9]`, `0x4[A-Za-z0-9_-]{20,}`, `RESEND_API_KEY=.`, `SECRET_KEY=.`). Se algo aparecer, para e avisa.
 - Não pedir que o usuário cole segredos no chat.
 - O Worker nunca devolve detalhes de erro internos ao cliente (só mensagem genérica; detalhes vão para o log).
@@ -172,11 +190,12 @@ O repositório é **público**. Regras obrigatórias:
 
 ## Pendências abertas
 
-- **Deploy:** feito; `https://rosso-site.rosso-software.workers.dev` no ar (cabeçalhos e `X-Robots-Tag` conferidos com `curl -I` no Sprint 5a). O domínio `rossosoftware.com` é da fase 5b, bloqueado até a revisão da política de privacidade.
-- **Titular:** nota do securityheaders.com (produção e preview) e conferir no painel do Turnstile que a site key publicada termina em `Qhc8`.
-- **Política de privacidade:** texto proposto, com trechos marcados "a revisar"; revisão por um profissional antes do lançamento (Sprint 5).
-- **`npm audit` (2026-10-31):** 0 nas dependências de produção; 17 em ferramentas de dev (`minimatch` na cadeia do ESLint/typescript-eslint, `undici` no `@cloudflare/vite-plugin` 1.65). Entram pelos PRs do Dependabot (quarentena); o PR do TypeScript 7 é fechado (ADR-002).
-- **Testes em dispositivo real** (Sprint 3): Android e, se possível, Safari/iPhone, pela URL de preview, que depende do deploy inicial.
+- **Domínio:** preparado (`docs/launch-domain.md`, ADR-024), **bloqueado** até a revisão profissional da política de privacidade. O PR do custom domain só é aberto no dia: o merge dele é o lançamento.
+- **Política de privacidade:** texto proposto, com trechos marcados "a revisar"; revisão por um profissional antes do lançamento.
+- **Titular:** favicons finais (os de `public/` ainda são provisórios), perfis para `site.social`/`seo.sameAs`, artes finais do portfólio, nota do securityheaders.com e conferir no painel do Turnstile que a site key publicada termina em `Qhc8`.
+- **Testes em dispositivo real:** Android (inclui o blur do header) e, se possível, Safari/iPhone; leitor de tela (Orca/NVDA/VoiceOver).
+- **`npm audit` (2026-11-01):** 0 nas dependências de produção; 17 em ferramentas de dev (`minimatch` na cadeia do ESLint/typescript-eslint, `undici` no `@cloudflare/vite-plugin` 1.65). Entram pelos PRs do Dependabot (quarentena).
+- **Dependabot #7 (`@types/node` 26):** aguardando decisão do titular (recomendação no fim da 5b: manter os tipos na major do Node real, 24).
 
 ## Ideias futuras
 
@@ -192,7 +211,7 @@ Sem arquivo LICENSE (todos os direitos reservados). O README explica que o códi
 
 ## Ritual de fim de sprint
 
-1. `npm run build` (inclui `check:secrets`), `npm run lint` e `npm test` sem erros; `npm audit` registrado.
+1. `npm run build` (inclui `check:secrets`), `npm run lint`, `npm test` e `npm run test:e2e` sem erros; `npm audit` registrado.
 2. Preencher o **Registro de execução** do arquivo da sprint (o que foi feito, desvios, pendências, saída resumida do build/lint).
 3. Atualizar `docs/decisions.md` e este arquivo se algo mudou.
 4. Verificação de segredos e lista de commits (comandos completos).
