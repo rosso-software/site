@@ -331,125 +331,120 @@ git push -u origin sprint-5/polimento
 
 ---
 
-# Fase 5b — SEO, Lighthouse, README e domínio
+# Fase 5b — SEO, Lighthouse, acessibilidade, README e domínio (preparação)
+
+Escopo pedido pelo titular em 2026-10-31: SEO técnico, Lighthouse mobile ≥ 90 nas 4 categorias, acessibilidade com teste automatizado, README final e **só a preparação** do domínio (bloqueado até a revisão profissional da política de privacidade). Plano aprovado com 8 ajustes do titular (2026-11-01), listados no Registro.
 
 ## Pré-requisitos (5b)
-- [ ] 5a mergeada na `main` ("Rebase and merge"), branch apagada; `git switch main && git pull && git switch -c sprint-5/lancamento`.
-- [ ] **Arquivos exportados do Figma pelo titular**, em `public/` com estes nomes exatos (substituem os placeholders):
-  - [ ] `favicon-32.png` (32×32)
-  - [ ] `apple-touch-icon.png` (180×180, sem transparência)
-  - [ ] `icon-512.png` (512×512)
-  - [ ] `og-image.png` (1200×630: fundo preto, símbolo e nome "rosso software"). Até chegar, fica um placeholder provisório.
-  - [ ] (Opcional) `favicon.svg` revisado.
-- [ ] (Opcional) URLs de Instagram, LinkedIn e GitHub para `src/data/site.ts`.
-- [ ] Textos revisados pelo titular: FAQ (Sprint 2) e privacidade (Sprint 4).
-- [ ] 🔒 **Revisão profissional da política de privacidade confirmada pelo titular** (condição para apontar o domínio).
-- [ ] Acesso ao painel da Cloudflare (zona `rossosoftware.com`) para o domínio e a Redirect Rule.
+- [x] 5a mergeada na `main` ("Rebase and merge"); branch `sprint-5/lancamento` criada da `main` atualizada (a local `sprint-5b/lancamento`, idêntica à `main` e nunca enviada, foi renomeada).
+- [x] Dependabot #5 (`minor-e-patch`, typescript-eslint 8.72.1) mergeado pelo titular; branch rebaseada sobre ele (`bd7cac9`). #6 (TypeScript 7) ignorado e fechado.
+- [x] `public/og-image.png` (1200×630) e `public/logo-light.png` (512×512) exportados do Figma pelo titular.
+- [ ] Favicons finais (`favicon-32.png`, `apple-touch-icon.png`, `icon-512.png`): continuam os provisórios.
+- [ ] (Opcional) URLs de Instagram, LinkedIn e GitHub para `site.social` e `seo.sameAs`.
+- [ ] 🔒 Revisão profissional da política de privacidade (condição do lançamento).
 
 ## Checklist (5b)
 
-### SEO
-- [ ] `index.html`:
-  - `<title>` e `description` finais em pt-BR e canonical;
-  - Open Graph: `og:type`, `og:url`, `og:title`, `og:description`, `og:image` absoluta com `og:image:width/height/alt`, `og:locale=pt_BR`, `og:site_name`;
-  - Twitter Card `summary_large_image`.
-- [ ] `privacidade.html`: title/description próprios, canonical, OG e Twitter.
-- [ ] JSON-LD `Organization` (`name`, `url`, `logo`, `email`, `sameAs` só com as redes existentes). Validar no Rich Results Test.
-- [ ] `public/robots.txt` (permite tudo + `Sitemap: https://rossosoftware.com/sitemap.xml`).
-- [ ] `public/sitemap.xml` com `/` e `/privacidade`.
-- [ ] `site.webmanifest` final (nome, `theme_color` e `background_color` `#000000`, ícones 192/512).
+### SEO (ADR-022)
+- [x] URL canônica só em `site.url`; metadados por página em `src/data/seo.ts`; funções em `src/lib/seo.ts`.
+- [x] `<head>` gerado no pré-render: title, description, canonical, Open Graph (com `og:image` 1200×630 + alt, `og:locale` `pt_BR`), Twitter Card `summary_large_image`. `lang="pt-BR"` e `theme-color` mantidos.
+- [x] JSON-LD `Organization` + `WebSite` na home (logo claro, e-mail, `areaServed` Brasil, `sameAs` configurável e vazio). Sem endereço, telefone ou avaliações.
+- [x] JSON-LD fora da CSP (bloco de dados), com teste de zero violações.
+- [x] `sitemap.xml` e `robots.txt` gerados no build a partir de `site.url`; build falha com cópia em `public/`.
+- [x] `X-Robots-Tag: noindex` mantido fora de `rossosoftware.com`; interação robots × noindex × canonical documentada (ADR-022, `launch-domain.md`).
+- [x] 404 com `noindex` e status 404 (e2e).
+- [ ] Rich Results Test e preview do OG: no lançamento (`docs/launch-domain.md`, passo 7).
 
-### Performance (Lighthouse mobile ≥ 90)
-- [ ] **Execuções:** Lighthouse mobile, 3 execuções com a mediana, com a intro e o formulário. Notas iniciais e finais registradas.
-- [ ] **SEO no `workers.dev`:** o `X-Robots-Tag: noindex` reprova a auditoria de indexação lá. Perf/A11y/BP vêm da URL de preview, o SEO do `npm run preview` local (sem a regra de host), e a confirmação final das 4 notas sai em `rossosoftware.com`.
-- [ ] **LCP:** hero pré-renderizado, fontes críticas com preload, nada bloqueando o render.
-- [ ] **Bundle:** analisar os chunks; avaliar se GSAP/Lenis podem ser adiados sem atrasar o hero.
-- [ ] **Imagens:** AVIF/WebP, `sizes` corretos, lazy fora da dobra.
-- [ ] **CLS:** ≈ 0.
-- [ ] **Cache:** assets com hash `immutable`; HTML sem cache longo. **Não criar `public/_headers`** (o build falha; ver ADR-019): ajustes de cache vão em `scripts/security-headers.ts`.
+### Performance
+- [x] Lighthouse antes e depois (local e produção; preview da branch depois do push).
+- [x] Fontes recortadas (ADR-018): 153 → 76 KB no preload da home.
+- [x] Cache imutável em `/assets/*`, com guarda para arquivo sem hash (ADR-019).
+- [x] JS inicial analisado: sem mudança (Perf ≥ 90 com folga; adiar GSAP mexeria na entrada do hero).
+- [x] Imagens: já em AVIF/WebP + `srcset` + lazy (5a). **Artes finais do portfólio:** ainda provisórias (pendência).
+- [x] Turnstile: já carregado só perto do formulário; mantido.
 
-### Acessibilidade e mobile
-- [ ] Navegação completa por teclado (skip link, header, menu mobile, portfólio, accordion, form).
-- [ ] Foco sempre visível (`brand-light`); contraste AA verificado (axe/Lighthouse).
-- [ ] `alt` em todas as imagens; ícones decorativos com `aria-hidden`.
-- [ ] Leitor de tela (Orca/NVDA ou VoiceOver): landmarks, headings e anúncios do form.
-- [ ] Zoom 200% e texto ampliado sem quebrar o layout.
-- [ ] **Titular:** teste em Android e Safari/iPhone pela URL de preview, com checklist:
-  - scroll do Lenis;
-  - pin desativado;
-  - menu;
-  - form e teclado virtual sobre ele;
-  - Turnstile;
-  - WhatsApp abrindo o app;
-  - safe areas.
+### Acessibilidade (ADR-023)
+- [x] Playwright + axe em `e2e/`: axe (WCAG 2.2 AA) em 3 páginas × 2 viewports, teclado, movimento reduzido, alvos de toque, estrutura, reflow e CSP.
+- [x] Achados corrigidos (alvos de toque).
+- [ ] Leitor de tela real e aparelhos (titular).
 
-### README final
-- [ ] O que é o projeto (com link para o site) e um screenshot/GIF.
-- [ ] Stack (com versões) e **decisões de arquitetura** (resumo + link para `docs/decisions.md`).
-- [ ] Estrutura de pastas, como rodar, scripts, variáveis de ambiente, deploy, como editar conteúdo e artes do portfólio.
-- [ ] **Créditos:** componentes e bibliotecas de terceiros (shadcn/Radix, fontes Inter/Outfit, GSAP, Lenis), com origem e licença.
-- [ ] **Licença:** o código é público para fins de portfólio; a marca Rosso Software, o logo e os textos são de uso exclusivo. Sem arquivo LICENSE.
-
-### Domínio (🔒 último passo, bloqueado até o ok do titular sobre a revisão da privacidade)
-> ⚠️ **Não remover nem alterar** os registros de **Email Routing** (MX, SPF/TXT) nem os do **Resend** (`send.*`, DKIM, `_dmarc`). Só adicionar.
-
-- [ ] Antes, o titular confere no DNS que **não existe** registro A/AAAA/CNAME no apex `rossosoftware.com` nem em `www`. Se existir algum, avisar antes de mexer.
-- [ ] `wrangler.jsonc`: `routes: [{ "pattern": "rossosoftware.com", "custom_domain": true }]`. No deploy, a Cloudflare cria o registro do apex e o certificado.
-- [ ] `www`: o titular cria um registro `AAAA www 100::` **proxied** e uma **Redirect Rule** (modelo "Redirect from WWW to root"): `https://www.rossosoftware.com/*` → `https://rossosoftware.com/${1}`, 301, preservando a query string.
-- [ ] Turnstile: confirmar os hostnames do widget (apex e `www`).
-- [ ] `X-Robots-Tag` **ausente** em `rossosoftware.com` e **presente** no `workers.dev` (`curl -I`).
-- [ ] Atualizar canonical/OG/sitemap, se ainda apontarem para o `workers.dev`.
-
-### Fechamento (5b)
-- [ ] `npm run build` + `npm run lint` + `npm test` sem erros; `npm audit` registrado.
-- [ ] Registro de execução com as notas do Lighthouse antes/depois.
-- [ ] Verificação de segredos, lista de commits e descrição do PR no chat.
-
-## Critérios de aceite (5b)
-- [ ] Lighthouse mobile ≥ 90 em Performance, Acessibilidade, Boas Práticas e SEO (notas e URL testada registradas).
-- [ ] JSON-LD válido no Rich Results Test; preview do OG correto (opengraph.xyz / debug do LinkedIn / WhatsApp).
-- [ ] `https://rossosoftware.com` servindo o site com HTTPS; `https://www.rossosoftware.com/qualquer?x=1` → 301 para `https://rossosoftware.com/qualquer?x=1`.
-- [ ] **E-mail continua funcionando** depois da mudança de DNS (com o ok do titular): um e-mail de fora para `contato@rossosoftware.com` (Email Routing) e um envio pelo formulário (Resend).
-- [ ] `/sitemap.xml` e `/robots.txt` acessíveis.
-- [ ] README completo, com Créditos e Licença.
-- [ ] Build, lint e testes sem erros; nenhum segredo commitado.
+### README e domínio
+- [x] README final (repositório público), `.env.example` + `.dev.vars.example` só com valores de teste.
+- [x] `docs/launch-domain.md` (sem tocar no `wrangler.jsonc` nem no painel).
 
 ## Commits previstos (5b)
-```bash
-git add index.html privacidade.html public/robots.txt public/sitemap.xml public/site.webmanifest
-git commit -m "feat: adiciona seo, open graph e json-ld"
-
-git add public/favicon-32.png public/apple-touch-icon.png public/icon-512.png public/og-image.png
-git commit -m "feat: adiciona favicons e imagem og finais"
-
-# grupos de src/ por assunto (ex.: "perf: carrega gsap sob demanda")
-
-git add README.md
-git commit -m "docs: adiciona readme do projeto"
-
-git add wrangler.jsonc
-git commit -m "chore: configura domínio rossosoftware.com"
-
-git add docs/sprints/sprint-5.md docs/decisions.md CLAUDE.md
-git commit -m "docs: registra execução do sprint 5b"
-
-git push -u origin sprint-5/lancamento
-# PR sprint-5/lancamento → main, "Rebase and merge"; o merge publica em produção
-```
+Ver o fim do Registro.
 
 ## Registro de execução (5b)
-> Preenchido ao fim da fase.
+- **Data:** 2026-11-01
+- **Ajustes do titular ao plano (2026-11-01):**
+  1. Subset com Latin + Latin-1 + Latin Extended-A e pontuação; ranges listados no ADR-018; comparação de screenshots com acentuação no h1 itálico e no texto; teste dos glifos de "ação, coração, está, você, à, ü, —, “ ”, R$, →"; limites (pesos e itálico) registrados. ✔
+  2. Teste de CSP confere que a CSP está na resposta antes de procurar violações; o `vite preview` (workerd) aplica o `_headers` real (conferido com `curl -I`), então não foi preciso outro servidor. ✔
+  3. Arquivos de `/assets` listados antes do `immutable`: 49 de 49 com hash; guarda para arquivo sem hash (`! Cache-Control` + aviso), testada com um arquivo falso. ✔
+  4. `launch-domain.md`: o merge do PR do custom domain **é** o lançamento, aberto só no dia. ✔
+  5. Placeholder do OG com aviso no build enquanto existisse: usado até a arte chegar, depois removido junto com o aviso. ✔
+  6. Logo claro para o JSON-LD (`/logo-light.png`, 512×512), exportado pelo titular; o build confere as dimensões. ✔
+  7. `test:e2e` fora do `build` e do Workers Builds (nenhuma dependência nova tem script de instalação); quando rodar, no `CLAUDE.md`. ✔
+  8. `.dev.vars.example` com `!` no `.gitignore`; `git check-ignore` confirma `.env` e `.dev.vars` ignorados e os dois exemplos versionáveis; o `.dev.vars` e o `.env` locais não mudaram (checksum antes/depois). ✔
+- **Preparação:** `npm ci`, lint, 94 testes, build e `check:secrets` iguais à 5a (mount 147,8 KB gz, main 18,2, ContactForm 25,9). `npm audit`: produção 0; dev 17 (16 moderadas, 1 alta), iguais à 5a.
 
-- **Data:**
-- **Feito:**
-- **Lighthouse mobile (antes → depois):** Perf __ → __ · A11y __ → __ · BP __ → __ · SEO __ → __
-- **Testes em dispositivos reais:**
-- **Domínio / DNS (registros adicionados, sem valores sensíveis):**
-- **Verificação de e-mail pós-DNS:**
+- **Lighthouse mobile** (Lighthouse 13.5.0, perfil mobile padrão, sem a intro pulada):
+
+  | Onde | Execuções | Perf | A11y | BP | SEO | LCP | FCP | TBT | CLS | Peso |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | Produção `workers.dev` (= `main`), antes | 3 | 90 (84–97) | 100 | 100 | 69¹ | 3,23s | 2,20s | 49ms | 0 | 383 KB |
+  | Local com brotli², `main` | 5 | 95 (88–96) | 100 | 100 | 100 | 2,78s | 1,65s | 46ms | 0 | 339 KB |
+  | Local com brotli², 5b | 5 | **97** (94–97) | 100 | 100 | 100 | **2,40s** | 1,65s | 45ms | 0 | **265 KB** |
+  | `vite preview` sem compressão³, antes → depois | 3 | 72 → 73 | 100 | 100 | 100 | 5,14 → 4,82s | 3,92s | 46 → 44ms | 0 | 798 → 725 KB |
+  | Preview da branch (`workers.dev`) | 3 | _depois do push_ | | | | | | | | |
+
+  ¹ Só o `is-crawlable` reprova: é o `noindex` do `workers.dev`, esperado. A nota de SEO final sai em `rossosoftware.com`.
+  ² Servidor estático com brotli no scratchpad, igual para os dois builds (o `main` num worktree temporário): é o que mais se aproxima da CDN.
+  ³ O `vite preview` não comprime: o JS de 438 KB cru domina o FCP simulado; só serve para comparar.
+  - **LCP:** `h1#hero-titulo` em todas. **JS inicial:** 147,8 KB gz (sem mudança); o Lighthouse estima ~59 KB ainda não usados no carregamento (GSAP, ScrollTrigger, Radix), que rodam no scroll e na interação. Mantido: Perf ≥ 90 com folga, e adiar mudaria o tempo da entrada do hero (regra: animação só muda com o ok do titular). INP: só em campo (CrUX/Search Console depois do lançamento); TBT como proxy.
+
+- **Fontes** (ADR-018; skill `animation-performance` no diagnóstico: fontes e JS disputando banda antes do LCP):
+  - Normal 73 → 51 KB, itálico 80 → 25 KB; preload por página (privacidade sem itálico).
+  - Origem trocada para o `inter-ui` (os arquivos do Fontsource não têm `→` e separam o Latin Ext-A); `@fontsource-variable/inter` removido.
+  - **`gasp` + `prep`** acrescentados (`scripts/sfnt.ts`): sem eles, o Chrome no Linux espaçava o texto pequeno até 4% diferente. Com eles, larguras idênticas às antigas em 5 tamanhos.
+  - Screenshots antes/depois (scratchpad, não versionadas): sem mudança de layout; sobra um deslocamento subpixel de no máximo ~0,5px nas bordas do h1 de 120px.
+- **Acessibilidade:**
+  - **Automático** (`npm run test:e2e`, 54 casos: 48 executados e 6 pulados por não se aplicarem ao viewport):
+    - axe sem violações em `/`, `/privacidade` e 404, desktop e mobile, com e sem movimento (form e Turnstile carregados);
+    - teclado: skip link (1º Tab, foco visível, 44px), anel de foco, accordion, menu mobile (foco preso, Esc, foco volta), link do card no pin, erros do form anunciados;
+    - movimento reduzido: sem gate, intro e pin, tudo opaco;
+    - alvos ≥ 44px no mobile;
+    - um h1, headings sem salto, landmarks;
+    - sem scroll horizontal a 320 e 720px;
+    - SEO, sitemap, robots, 404;
+    - CSP presente e sem violações.
+  - **Achados e correções** (skills `mobile-native`, alvos de toque; `impeccable audit`, a11y):
+
+    | Achado | Antes | Correção |
+    |---|---|---|
+    | Link do logo (header e footer) | 155×24 | área de 44px com margem negativa (layout igual, conferido pixel a pixel) |
+    | Botões "Quero esse"/"Consultar disponibilidade" (preços) | 40–42px | `min-h-11` (+2 a 4px, mudança visual pequena) |
+    | Skip link focado | 36px | `focus:min-h-11` |
+
+  - **Manual (feito):** contraste do `muted` #A3A3A3 sobre `bg`/`surface`/`surface-2` (8,3 / 7,9 / 7,3:1); o axe confere o resto.
+  - **Manual (titular):** leitor de tela (Orca/NVDA/VoiceOver) e aparelhos Android/iPhone.
+- **SEO:** ADR-022. OG e logo claro exportados pelo titular. O placeholder neutro do OG ficou só durante a sprint e saiu com a arte.
+- **README:** reescrito para o repositório público (destaques, stack, arquitetura, estrutura, como rodar, variáveis, deploy, fluxo, conteúdo, fontes, segurança, licença, créditos). Sem chaves, IDs de conta nem números do rate limit; licença mantida (ADR-006, decisão do titular).
+- **Domínio:** só `docs/launch-domain.md` e ADR-024. **Achado:** com `routes`, o `workers_dev` passa a `false` por padrão e o `preview_urls` o acompanha (doc do Wrangler); o PR do lançamento declara os dois como `true`, senão o endereço de testes e as previews sairiam do ar. Nenhuma mudança de código necessária.
 - **Desvios do plano:**
-  - **Automação saiu do escopo** (decisão do titular, ADR-020): serviço, plano, opção do form (enum do Zod e teste), eyebrow, `<title>`, `meta description`, intro de Serviços e frase do footer. Ocorrências levantadas antes e aprovadas. Preços em 3 colunas a partir de `lg` com o destaque no meio, 1 coluna abaixo.
-  - **Item 20 (logo grande no footer)** testado e descartado (ver tabela).
-  - **Páginas de case** registradas como ADR-021 (proposta, futuro) e no backlog do `CLAUDE.md` ("Ideias futuras"); só o campo `href` foi preparado.
-- **Pendências pós-lançamento:**
-- **Build / lint / testes:**
-- **URL de produção:**
+  - Origem das fontes: `inter-ui` no lugar do Fontsource, mais o `gasp`/`prep` (não previstos; necessários para o ajuste 1 sem mudar a renderização).
+  - Cache: guarda de arquivo sem hash (ajuste 3).
+  - O `README` não usa GIF (só um screenshot da 5a).
+- **Pendências:**
+  - **Titular:**
+    - revisão profissional da política de privacidade (bloqueia o domínio);
+    - favicons finais;
+    - perfis para o `sameAs` e o footer;
+    - artes finais do portfólio;
+    - leitor de tela e aparelhos (incluindo o blur do header no Android);
+    - nota do securityheaders.com;
+    - site key `…Qhc8` no painel;
+    - decisão sobre o Dependabot #7 (`@types/node` 26).
+  - **Depois do push:** Lighthouse e `curl -I` na URL de preview da branch.
+  - **Lançamento:** `docs/launch-domain.md`.
+- **Build / lint / testes / audit:** ver o fechamento abaixo.

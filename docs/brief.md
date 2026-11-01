@@ -172,7 +172,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 
 ## 6. Arquitetura
 
-- **Entries do Vite:** `index.html` (home) e `privacidade.html` (ADR-005). Meta tags, OG, Twitter Card e JSON-LD estáticos em cada HTML.
+- **Entries do Vite:** `index.html` (home) e `privacidade.html` (ADR-005). Meta tags, OG, Twitter Card, JSON-LD, `sitemap.xml` e `robots.txt` gerados no pré-render a partir de `src/data/seo.ts` e `site.url` (ADR-022).
 - **Pré-render** pós-build (`scripts/prerender.ts`) + `hydrateRoot` no cliente via `src/lib/mount.tsx` (ADR-004).
 - **Code splitting:** `ContactForm` (Zod + Turnstile) via `React.lazy`, carregado quando a seção de contato se aproxima. O pré-render entrega um esqueleto com a mesma altura (sem CLS). O script do Turnstile só é injetado quando o form monta.
 - **Worker** (`worker/index.ts`): roteia `POST /api/contact`; o resto é servido pelos static assets. `run_worker_first: ["/api/*"]`, `not_found_handling: "404-page"` (ADR-003).
@@ -190,7 +190,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 ├─ scripts/ prerender.ts
 ├─ .env.example  .gitignore  .nvmrc
 ├─ public/ favicon.svg  favicon-32.png  apple-touch-icon.png  icon-512.png  og-image.png
-│          site.webmanifest  robots.txt  sitemap.xml  404.html
+│          logo-light.png  site.webmanifest  404.html   (robots.txt e sitemap.xml: gerados no build)
 ├─ worker/ index.ts  contact.ts  turnstile.ts  email.ts
 ├─ src/
 │  ├─ main.tsx  prerender.tsx  App.tsx
@@ -216,7 +216,8 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 - **Favicon e OG:** **exportados do Figma** pelo titular e colocados em `public/` (ADR-012). Arquivos: `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180), `icon-512.png`, `og-image.png` (1200×630, fundo preto, símbolo e nome). Até lá, ficam placeholders com os nomes finais.
 - **Acessibilidade:** HTML semântico, skip link, foco visível (`brand-light`), contraste AA, `alt` em todas as imagens, teclado no menu e no accordion.
 - **Imagens:** `vite-imagetools` → `<picture>` AVIF/WebP com `srcset`, `loading="lazy"` e `decoding="async"` (exceto acima da dobra), `width`/`height` explícitos.
-- **Fontes:** só o subset latin, `font-display: swap`, preload das fontes críticas.
+- **Fontes:** Inter recortado (`scripts/subset-fonts.ts`, ADR-018: Latin, Latin-1, Latin Extended-A, pesos 400–500, itálico só no título), `font-display: swap`, preload das fontes críticas por página.
+- **Testes de acessibilidade:** Playwright + axe (`e2e/`, ADR-023), locais.
 
 ## 8. Variáveis de ambiente
 
@@ -241,7 +242,7 @@ PUBLIC_WHATSAPP_NUMBER=55XXXXXXXXXXX   # só números, com DDI 55 + DDD
 
 - Repositório **público** `rosso-software/site` (já existe; `origin` configurado). Primeiro push: `git push -u origin main`.
 - Cloudflare **Workers Builds** conectado ao GitHub: cada push na `main` publica. Build: `npm run build`; deploy: `npx wrangler deploy`.
-- Domínio `rossosoftware.com` como Custom Domain do Worker + redirect 301 de `www.rossosoftware.com` para o apex (Redirect Rule).
+- Domínio `rossosoftware.com` como Custom Domain do Worker + redirect 301 de `www.rossosoftware.com` para o apex (Redirect Rule). Passo a passo em `docs/launch-domain.md` (ADR-024).
 - **Atenção:** o domínio tem registros de **Email Routing** (MX/SPF) e do **Resend** (`send`, DKIM, `_dmarc`). **Não remover nem alterar.** Só adicionar.
 
 ## 10. Sprints
