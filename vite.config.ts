@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 import { projectImagetools } from './imagetools.config.ts'
+import { boxedWarning } from './scripts/warn.ts'
 
 /**
  * Build-time check of the public env (ADR-014): without the Turnstile site key
@@ -28,11 +29,7 @@ function publicEnvCheck(): Plugin {
         'Cadastre a variável em Settings > Build > Variables and secrets (Workers Builds)',
         'ou no .env local e rode o build de novo.',
       ]
-      const width = Math.max(...lines.map((line) => line.length))
-      const border = `+${'-'.repeat(width + 2)}+`
-      logger.warn(
-        ['', border, ...lines.map((line) => `| ${line.padEnd(width)} |`), border, ''].join('\n'),
-      )
+      logger.warn(boxedWarning(lines))
     },
   }
 }
