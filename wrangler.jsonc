@@ -50,8 +50,18 @@
         "simple": { "limit": 2, "period": 60 },
       },
     ],
+    // Same as production (see the comment on the top-level block).
+    "observability": {
+      "enabled": true,
+      "logs": { "invocation_logs": false },
+    },
   },
+  // Workers Logs keep only our own logEvent lines (worker/log.ts, no personal
+  // data). The automatic invocation logs are off: they store each request's
+  // headers and `cf` object (client IP, user agent, location), which the site
+  // does not need (LGPD art. 6, III; ADR-025). Traces stay off (not enabled).
   "observability": {
     "enabled": true,
+    "logs": { "invocation_logs": false },
   },
 }
