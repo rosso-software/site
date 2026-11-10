@@ -50,6 +50,45 @@ test('privacy: canonical of its own', async ({ page }) => {
   )
 })
 
+// Reviewed text (ADR-025): no review markers left and every {placeholder} rendered.
+test('privacy: final text, links rendered', async ({ page }) => {
+  await page.goto('/privacidade')
+  const text = (await page.locator('main').textContent()) ?? ''
+  expect(text).not.toMatch(/a revisar|em revisão/i)
+  expect(text).not.toMatch(/\{\w+\}/)
+  await expect(page.locator('main time')).toHaveAttribute('datetime', /^\d{4}-\d{2}-\d{2}$/)
+  await expect(
+    page.locator('main a[href="https://www.cloudflare.com/turnstile-privacy-policy/"]'),
+  ).toHaveCount(1)
+  await expect(page.locator('main a[href="mailto:contato@rossosoftware.com"]')).toHaveCount(2)
+})
+
+// Every icon the pages and the manifest declare is served as a PNG (sizes and
+// opacity are checked by the build, scripts/prerender.ts).
+test('icons and manifest are served', async ({ page, request }) => {
+  const hrefs = new Set<string>()
+  for (const { path } of PAGES) {
+    await page.goto(path)
+    for (const href of await page
+      .locator('link[rel="icon"], link[rel="apple-touch-icon"]')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''))) {
+      hrefs.add(href)
+    }
+  }
+  const manifest = await request.get('/site.webmanifest')
+  expect(manifest.status()).toBe(200)
+  const { icons } = (await manifest.json()) as { icons: { src: string; purpose: string }[] }
+  expect(icons.map((icon) => icon.purpose).sort()).toEqual(['any', 'maskable'])
+  for (const icon of icons) hrefs.add(icon.src)
+
+  expect([...hrefs].sort()).toEqual(['/apple-touch-icon.png', '/favicon-32.png', '/icon-512.png'])
+  for (const href of hrefs) {
+    const response = await request.get(href)
+    expect(response.status(), href).toBe(200)
+    expect(response.headers()['content-type'], href).toBe('image/png')
+  }
+})
+
 test('sitemap.xml and robots.txt are served', async ({ request }) => {
   const sitemap = await request.get('/sitemap.xml')
   expect(sitemap.status()).toBe(200)
