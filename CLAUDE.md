@@ -141,6 +141,7 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - Títulos, descrições, imagem de compartilhamento, logo e `sameAs` ficam em `src/data/seo.ts`. `sameAs` só com perfis que existem.
 - **Não crie** `public/sitemap.xml` nem `public/robots.txt`: são gerados no build, que falha se houver cópia.
 - `public/og-image.png` (1200×630) e `public/logo-light.png` (512×512, para fundo branco) são conferidos no build (dimensões).
+- **Ícones (ADR-012):** `favicon-32.png`, `apple-touch-icon.png` (180) e `icon-512.png` (manifest, `any` + `maskable`), sem `favicon.svg`. O build confere todo ícone declarado nos HTMLs (inclusive a 404) e no manifest: `sizes="NxN"` obrigatório, PNG do tamanho declarado e **sem alfa** (vale também para o OG e o logo).
 - JSON-LD é bloco de dados: não entra na CSP (o e2e prova que não há violação).
 
 ## Testes e2e (ADR-023)
@@ -165,7 +166,7 @@ Detalhes em `docs/brief.md` (seção "Arquitetura").
 - Mensagens **curtas, no padrão do usuário**, tipo em inglês + descrição em pt-BR: `feat: adiciona seção de preços`, `chore: configura lint`, `docs: atualiza registro do sprint 2`. Contexto longo vai na descrição do PR, não no commit.
 - **Sem trailer `Co-Authored-By`** nem qualquer outra linha extra na mensagem.
 - Remote `origin` = `https://github.com/rosso-software/site.git` (repositório já existe). Primeiro push: `git push -u origin main`.
-- **Fluxo por sprint (ADR-015):** Sprint 1 direto na `main`; Sprints 2–5 em uma branch por sprint ou fase (`sprint-N/<tema>`) + Pull Request para a `main`, com o contexto longo na descrição do PR. Comandos em "Commits previstos" de cada arquivo em `docs/sprints/`.
+- **Fluxo por sprint (ADR-015):** Sprint 1 direto na `main`; Sprints 2–5 em uma branch por sprint ou fase (`sprint-N/<tema>`) + Pull Request para a `main`, com o contexto longo na descrição do PR. O lançamento usa `lancamento/pre-dominio` e depois `lancamento/dominio` (registro em `docs/sprints/lancamento.md`). Comandos em "Commits previstos" de cada arquivo em `docs/sprints/`.
 - **Merge:** "Rebase and merge" no GitHub (sem squash). Depois do merge, a branch é apagada no GitHub e localmente (`git branch -D sprint-N/<tema>`), e a próxima nasce da `main` atualizada (`git switch main && git pull && git switch -c …`).
 
 ## Segurança
@@ -182,7 +183,7 @@ O repositório é **público**. Regras obrigatórias:
 - DNS: o domínio tem registros de **Email Routing** (MX/SPF) e do **Resend** (`send`, DKIM, `_dmarc`). **Nunca remova nem altere** esses registros. Só adicione o que o Worker precisar.
 - **`dist/` nunca é commitado** (está no `.gitignore`). O `vite build` gera `dist/rosso_site/.dev.vars` (cópia dos valores locais do `.dev.vars`, para o `vite preview`): esse arquivo **nunca é publicado**, porque o `wrangler deploy` não o envia e no CI ele nem existe. É o único arquivo de `dist/` que o `check:secrets` ignora (Sprint 4).
 - **`check:secrets`** (Sprint 4) procura em `dist/` os padrões acima e os valores exatos de `RESEND_API_KEY`/`TURNSTILE_SECRET_KEY` quando disponíveis localmente. Uma ocorrência de `0x4…` só é ignorada se for igual ao **valor exato** de `PUBLIC_TURNSTILE_SITE_KEY`, nunca pelo formato (o secret do Turnstile tem o mesmo prefixo).
-- **Logs sem dados pessoais (LGPD):** nenhum `console.log`/`console.error` pode conter nome, e-mail, WhatsApp ou mensagem do visitante, nem a mensagem crua de um erro (pode citar o corpo da requisição). No Worker, logue só com `logEvent` (`worker/log.ts`): rota, status, motivo fixo (`honeypot`, `origin_denied`, `rate_limited`, `turnstile_failed`, `resend_error`…), código técnico e timestamp. O teste do handler confere isso.
+- **Logs sem dados pessoais (LGPD):** nenhum `console.log`/`console.error` pode conter nome, e-mail, WhatsApp ou mensagem do visitante, nem a mensagem crua de um erro (pode citar o corpo da requisição). No Worker, logue só com `logEvent` (`worker/log.ts`): rota, status, motivo fixo (`honeypot`, `origin_denied`, `rate_limited`, `turnstile_failed`, `resend_error`…), código técnico e timestamp. O teste do handler confere isso. Os **invocation logs** da plataforma ficam desligados (`observability.logs.invocation_logs: false`, também em `previews`, ADR-025): eles gravariam cabeçalhos, IP e localização de cada requisição. Não ligue tracing nem invocation logs sem revisar a política.
 - **Cabeçalhos e CSP (ADR-019):** gerados no build por `scripts/security-headers.ts` (assets) e aplicados por `worker/http.ts` (API), a partir de `worker/securityHeaders.ts`. Scripts sem `'unsafe-inline'`/`'unsafe-eval'`: inline só por hash, calculado no build. Recurso externo novo (script, iframe, fetch) → acrescentar na CSP e rodar o teste de violações. Não crie `public/_headers` (o build falha).
 - **Sem CORS:** o Worker não envia `Access-Control-*`; o `POST /api/contact` só aceita as origens de `ALLOWED_ORIGINS`.
 - **`noindex` fora de produção:** `*.rosso-software.workers.dev` (Worker e previews) recebe `X-Robots-Tag: noindex, nofollow`; só `rossosoftware.com` é indexável.
@@ -190,11 +191,11 @@ O repositório é **público**. Regras obrigatórias:
 
 ## Pendências abertas
 
-- **Domínio:** preparado (`docs/launch-domain.md`, ADR-024), **bloqueado** até a revisão profissional da política de privacidade. O PR do custom domain só é aberto no dia: o merge dele é o lançamento.
-- **Política de privacidade:** texto proposto, com trechos marcados "a revisar"; revisão por um profissional antes do lançamento.
-- **Titular:** favicons finais (os de `public/` ainda são provisórios), perfis para `site.social`/`seo.sameAs`, artes finais do portfólio, nota do securityheaders.com e conferir no painel do Turnstile que a site key publicada termina em `Qhc8`.
+- **Domínio:** preparado (`docs/launch-domain.md`, ADR-024). Trava: **política revisada pelo titular com base na LGPD (ADR-025)** e PR `lancamento/pre-dominio` mergeado e conferido no `workers.dev` (incluindo os Workers Logs sem cabeçalhos). O PR do custom domain (`lancamento/dominio`) só é aberto no dia: o merge dele é o lançamento.
+- **Política de privacidade:** texto final revisado pelo titular (ADR-025, 2026-11-03). Mudou algo que grava no navegador, coleta dados ou envia dados a um terceiro novo? Revise a política antes do deploy. Pendências do titular no ADR-025: (a) cláusulas-padrão da ANPD no DPA da Cloudflare; (b) e-mail com contrato de operador no lugar do Gmail pessoal; (c) registro simplificado das operações de tratamento (fora do repo); (d) rotina de exclusão após 12 meses (Gmail e WhatsApp); (e) revisão por advogado quando houver CNPJ ou dados de clientes em sistemas.
+- **Titular:** perfis para `site.social`/`seo.sameAs`, artes finais do portfólio, nota do securityheaders.com e conferir no painel do Turnstile que a site key publicada termina em `Qhc8`.
 - **Testes em dispositivo real:** Android (inclui o blur do header) e, se possível, Safari/iPhone; leitor de tela (Orca/NVDA/VoiceOver).
-- **`npm audit` (2026-11-01):** 0 nas dependências de produção; 17 em ferramentas de dev (`minimatch` na cadeia do ESLint/typescript-eslint, `undici` no `@cloudflare/vite-plugin` 1.65). Entram pelos PRs do Dependabot (quarentena).
+- **`npm audit` (2026-11-10):** 0 nas dependências de produção; 15 em ferramentas de dev (`minimatch` na cadeia do ESLint/typescript-eslint, `undici` no `@cloudflare/vite-plugin` 1.65). Entram pelos PRs do Dependabot (quarentena).
 - **Dependabot #7 (`@types/node` 26):** aguardando decisão do titular (recomendação no fim da 5b: manter os tipos na major do Node real, 24).
 
 ## Ideias futuras

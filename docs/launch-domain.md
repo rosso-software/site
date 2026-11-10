@@ -1,6 +1,6 @@
 # Lançamento do domínio `rossosoftware.com`
 
-Passo a passo do dia em que o site passa a responder em `https://rossosoftware.com`. Preparado na Sprint 5b (2026-11-01); decisão no ADR-024 (`docs/decisions.md`). **Nada deste documento foi executado ainda.**
+Passo a passo do dia em que o site passa a responder em `https://rossosoftware.com`. Preparado na Sprint 5b (2026-11-01); decisão no ADR-024 (`docs/decisions.md`). Pré-condições atualizadas no pré-lançamento (2026-11-03, ADR-025). **Os passos 1 a 8 ainda não foram executados.**
 
 > ⚠️ **DNS de e-mail: NÃO remover nem alterar** nenhum destes registros, nem "para testar":
 > - **Email Routing:** registros `MX` do apex e o `TXT` de SPF (`v=spf1 …`).
@@ -10,10 +10,20 @@ Passo a passo do dia em que o site passa a responder em `https://rossosoftware.c
 
 ## 0. Pré-condições (todas obrigatórias)
 
-- [ ] **Política de privacidade revisada por um profissional** e os trechos "a revisar" resolvidos (bloqueio principal).
-- [ ] Arte final do OG em `public/og-image.png` (1200×630) e logo claro em `public/logo-light.png` (512×512): **entregues na Sprint 5b** (o build confere as dimensões).
-- [ ] Favicons finais exportados do Figma (`favicon-32.png`, `apple-touch-icon.png`, `icon-512.png`), se ainda forem os provisórios.
-- [ ] `main` com build verde no Workers Builds e a preview da última branch conferida.
+- [x] **Política de privacidade revisada pelo titular com base na LGPD** (ADR-025), sem trechos "a revisar". A revisão por advogado é pendência futura (ADR-025, item e) e não bloqueia o lançamento.
+- [x] OG: `public/og-image.png` (1200×630), entregue na Sprint 5b. ✔
+- [x] Logo do JSON-LD: `public/logo-light.png` (512×512), entregue na Sprint 5b. ✔
+- [x] Favicons finais: `favicon-32.png`, `apple-touch-icon.png` e `icon-512.png` (maskable), entregues em 2026-11-03; `favicon.svg` removido (ADR-012). ✔ O build confere tamanho, formato e opacidade de todos.
+- [ ] **PR `lancamento/pre-dominio` mergeado na `main`**, com build verde no Workers Builds e conferido em `https://rosso-site.rosso-software.workers.dev`:
+  - `/privacidade` com o texto final e a data certa ("Última atualização");
+  - ícone na aba e `/site.webmanifest` com as duas entradas do `icon-512.png`;
+  - **Workers Logs sem cabeçalhos** (ADR-025): gerar uma linha do `logEvent` sem enviar e-mail, com `curl -s -X POST https://rosso-site.rosso-software.workers.dev/api/contact` (sem `Origin`: 403, `reason: "origin_denied"`). Depois, em **Workers & Pages → `rosso-site` → Observability → Events**, confirmar que:
+    - o evento novo é só a linha do `logEvent` (`route`, `status: 403`, `reason`, `ts`);
+    - nenhum evento novo traz `$workers.event.request.headers` nem `$workers.event.request.cf`;
+    - um `GET /api/health` não gera evento (não há mais invocation log).
+
+    Se aparecer cabeçalho, IP ou `cf`, **pare**: desligar os invocation logs não bastou.
+- [ ] Nenhuma outra mudança na `main` depois da conferência acima (senão, conferir de novo).
 - [ ] Acesso ao painel da Cloudflare (zona `rossosoftware.com`), com 2FA.
 - [ ] Um horário em que dá para acompanhar o deploy e os testes do passo 7 (~1 hora).
 
@@ -98,6 +108,7 @@ Esperado: CSP, HSTS, nosniff, Referrer-Policy e Permissions-Policy em tudo; 404 
 - [ ] **Um** envio real pelo formulário em `https://rossosoftware.com/#contato`, com o ok do titular, e o e-mail chegando em `contato@rossosoftware.com` (Resend).
 - [ ] Um e-mail **de fora** (outra conta) para `contato@rossosoftware.com` chegando no Gmail (Email Routing).
 - [ ] Comparar a lista de registros DNS com o print do passo 1: só o apex (criado pelo deploy) e o `www` (passo 3) a mais.
+- [ ] Depois do envio real: **Observability → Events** do `rosso-site` mostra a linha do `logEvent` (`route`, `status`, `reason: "sent"`, `ts`) e nenhum evento com `request.headers` ou `request.cf` (ADR-025).
 
 ### Qualidade e busca
 - [ ] [securityheaders.com](https://securityheaders.com) em `https://rossosoftware.com`: registrar a nota.
@@ -117,4 +128,4 @@ Se algo der errado depois do merge:
 ## Lembretes
 
 - **HSTS** (`max-age=31536000; includeSubDomains`, ADR-019): depois do primeiro acesso, os navegadores passam a exigir HTTPS em **todos** os subdomínios de `rossosoftware.com` por um ano. Todo subdomínio futuro precisa de HTTPS (o `send.` do Resend não serve páginas, então não é afetado).
-- Depois do lançamento: atualizar a "Pendências abertas" do `CLAUDE.md`, o README (URL de produção) e registrar o resultado no sprint da vez.
+- Depois do lançamento: atualizar a "Pendências abertas" do `CLAUDE.md`, o README (URL de produção) e registrar o resultado em `docs/sprints/lancamento.md`.

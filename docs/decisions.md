@@ -15,19 +15,20 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 009 | Animações: GSAP/useGSAP + Lenis, marquee em CSS | Aceita (marquee removido, ADR-016) |
 | 010 | Componentes: shadcn/Radix e 21st.dev caso a caso | Aceita |
 | 011 | Contraste: carmim claro para texto pequeno | Aceita |
-| 012 | Favicons e OG exportados do Figma | Aceita (OG e logo claro entregues na 5b) |
+| 012 | Favicons e OG exportados do Figma | Aceita (OG e logo claro na 5b; favicons finais no pré-lançamento) |
 | 013 | Imagens com vite-imagetools | Aceita |
 | 014 | Variáveis de ambiente com prefixo `PUBLIC_` | Aceita |
 | 015 | Fluxo Git: commits pelo usuário, sprints em branch + PR, rebase and merge | Aceita (merge e limpeza no Sprint 5) |
 | 016 | Seção Stack removida | Aceita |
 | 017 | three.js fora do site por enquanto | Aceita |
 | 018 | Intro de marca + hero tipográfico | Aceita (fontes recortadas na 5b) |
-| 019 | Segurança do formulário e do site (modelo de ameaças) | Aceita |
+| 019 | Segurança do formulário e do site (modelo de ameaças) | Aceita (invocation logs desligados, ADR-025) |
 | 020 | Automação fora do escopo (por enquanto) | Aceita |
 | 021 | Páginas de case (`/cases/<slug>`) | Proposta (futuro) |
 | 022 | SEO técnico gerado no pré-render | Aceita |
 | 023 | Testes e2e de acessibilidade e CSP (Playwright + axe) | Aceita |
-| 024 | Domínio: Custom Domain + Redirect Rule do `www` | Aceita (a aplicar no lançamento) |
+| 024 | Domínio: Custom Domain + Redirect Rule do `www` | Aceita (a aplicar no lançamento; trava atualizada pelo ADR-025) |
+| 025 | Política de privacidade revisada (LGPD) | Aceita |
 
 ---
 
@@ -291,6 +292,14 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 - **O build confere** que os dois existem com as dimensões declaradas em `src/data/seo.ts` e falha se não (`scripts/prerender.ts`): uma exportação errada só apareceria no preview de uma rede social ou no Search Console.
 - Favicons continuam os provisórios do Sprint 1 (pendência do titular).
 
+**Pré-lançamento (2026-11-03, branch `lancamento/pre-dominio`).**
+- **Favicons finais entregues pelo titular:** `favicon-32.png` (32×32), `apple-touch-icon.png` (180×180) e `icon-512.png` (512×512, símbolo dentro da área segura maskable: no máximo 35,9% da largura a partir do centro, limite de 40%). Fundo preto, símbolo sólido carmim.
+- **Convertidos para RGB sem alfa** (os cinco PNG do `public/`, com os pixels RGB conferidos idênticos): já eram opacos, mas tinham canal alfa.
+- **`favicon.svg` removido** (arquivo, `<link>` nas três páginas e entrada do manifest, decisão do titular): era a derivação do Sprint 1, com cantos arredondados e outro respiro, e o Chrome e o Firefox preferem o SVG quando ele está declarado, então o PNG final nunca apareceria na aba. Se voltar, precisa ser refeito a partir da arte final.
+- **Manifest:** o `icon-512.png` aparece em duas entradas, uma `"purpose": "any"` e outra `"maskable"`. É o mesmo efeito de `"any maskable"`, que o Chrome DevTools marca como desaconselhado. Sem 192×192: o manifest tem `display: browser` (não é PWA instalável) e nada o exige.
+- **`apple-touch-icon` com `sizes="180x180"`** explícito. A 404 tem só o ícone 32 (decisão do titular).
+- **O build confere os ícones a partir das declarações** (`scripts/prerender.ts`): todo `<link rel="icon|apple-touch-icon">` das páginas e da 404 e todo ícone do manifest precisa de `sizes="NxN"`, e o arquivo precisa existir como PNG com esse tamanho e **sem alfa** (tipo de cor sem alfa e sem `tRNS`). A exigência de opacidade vale também para o OG e o logo. O `e2e/structure.spec.ts` confere que os ícones declarados respondem 200 como `image/png`.
+
 ## ADR-013 — Imagens com vite-imagetools
 **Data:** 2026-10-20 · **Status:** Aceita
 
@@ -493,14 +502,14 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 **Contexto.** O repositório é público e o site recebe dados pessoais pelo formulário de contato (LGPD). A cota do Resend (100 e-mails/dia no plano grátis) é compartilhada com o envio do Gmail do titular, então abuso do formulário também derruba o e-mail dele. O titular pediu um conjunto explícito de medidas e um modelo de ameaças.
 
 **Onde os dados existem.**
-1. **Navegador:** o que o visitante digita. Nada é guardado no navegador além da marcação da intro (`sessionStorage`, sem dado pessoal).
+1. **Navegador:** o que o visitante digita. O site só guarda a marcação da intro (`sessionStorage`, sem dado pessoal). Quando o widget carrega (perto do formulário), o iframe do Turnstile grava `cf.turnstile.u` no `localStorage` da origem `challenges.cloudflare.com`. Nenhum cookie (medido em 2026-11-03, ADR-025).
 2. **Cloudflare:**
    - o Turnstile trata IP e sinais do dispositivo para a verificação;
    - o rate limit mantém um contador por IP;
    - o Worker processa o pedido **só em memória**, sem banco de dados.
 3. **Resend:** recebe o e-mail montado e mantém **logs dos envios por período limitado**.
 4. **Gmail** (via Email Routing do domínio): a caixa onde a mensagem fica guardada e é respondida. A retenção de 12 meses (política de privacidade) é feita nela.
-5. **Logs do Worker** (observability): só rota, status, motivo e código técnico, **sem dados pessoais**.
+5. **Logs do Worker** (observability): só rota, status, motivo e código técnico, **sem dados pessoais**. Os invocation logs automáticos da plataforma, que guardariam cabeçalhos e o objeto `cf` de cada requisição, estão desligados (ADR-025).
 
 **O que cada medida protege.**
 
@@ -639,7 +648,7 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 **Consequências.** O primeiro uso precisa de `npx playwright install chromium`. Achados da primeira rodada (corrigidos na 5b): link do logo com 24px de altura, botões dos planos com 40–42px e skip link focado com 36px.
 
 ## ADR-024 — Domínio: Custom Domain + Redirect Rule do `www`
-**Data:** 2026-11-01 · **Status:** Aceita (a aplicar no lançamento, bloqueado pela revisão da política de privacidade)
+**Data:** 2026-11-01 · **Status:** Aceita (a aplicar no lançamento; trava atualizada pelo ADR-025: política revisada pelo titular, PR `lancamento/pre-dominio` mergeado e conferido)
 
 **Decisão.** Passo a passo em `docs/launch-domain.md`.
 - **Apex como Custom Domain** no `wrangler.jsonc` (`routes: [{ pattern: "rossosoftware.com", custom_domain: true }]`): versionado e revisado em PR; o deploy cria o registro DNS e o certificado. **O merge desse PR na `main` é o lançamento** (o Workers Builds publica na hora); ele só é aberto no dia.
@@ -650,3 +659,51 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 **Alternativas.** Custom Domain pelo painel (fora do controle de versão); redirect do `www` no Worker (segundo Custom Domain, tráfego pelo Worker e código só para isso); Bulk Redirects (feito para listas grandes de URLs).
 
 **Consequências.** Rollback = reverter o PR e desativar a regra. Os registros de e-mail (Email Routing e Resend) não são tocados em nenhum passo.
+
+**Trava do lançamento (2026-11-03, ADR-025).** A pré-condição deixa de ser "revisão profissional da política" e passa a ser **"política revisada pelo titular com base na LGPD (ADR-025)"**, entregue no PR `lancamento/pre-dominio` e conferida no `workers.dev` antes do PR do domínio (`lancamento/dominio`). A revisão por advogado vira pendência futura (ADR-025, item e).
+
+## ADR-025 — Política de privacidade revisada (LGPD)
+**Data:** 2026-11-03 · **Status:** Aceita
+
+**Contexto.** O texto da `/privacidade` foi proposto no Sprint 4, com trechos marcados "a revisar", e a trava do lançamento era uma revisão profissional (ADR-024). O titular fez a revisão jurídica com apoio de IA, com base na LGPD (Lei nº 13.709/2018) e nas Resoluções CD/ANPD nº 2/2022 e nº 19/2024, e entregou o texto final.
+
+**Verificações técnicas antes da edição (2026-11-03).** O titular pediu para conferir os fatos do texto contra o site real, e duas afirmações não batiam:
+- **Armazenamento (Playwright no `workers.dev` de produção, site key real, `POST /api/contact` abortado):**
+  - nenhum cookie em nenhum domínio, nem por `Set-Cookie`;
+  - o site guarda só `sessionStorage["rosso:intro-seen"]`;
+  - o iframe do Turnstile grava `cf.turnstile.u` no `localStorage` da origem `challenges.cloudflare.com`, e só quando o widget carrega (sem chegar perto do formulário, nada é gravado). A Cloudflare não documenta esse item; o addendum do Turnstile diz que os sinais são estritamente necessários para detectar bots. **No texto:** uma frase sobre esse item técnico, na área do próprio Cloudflare.
+- **Logs:**
+  - o `logEvent` (`worker/log.ts`) não registra IP nem dados do visitante: o IP só é usado como chave do rate limit e enviado ao siteverify;
+  - mas o `observability.enabled` ligava os **invocation logs** da plataforma, que gravam os cabeçalhos e o objeto `cf` de cada requisição a `/api/*`: IP (`cf-connecting-ip`), user agent e localização aproximada, por 3 dias no plano Free. Fontes: o tipo `TraceItemFetchEventInfoRequest` (`headers`, `cf`) e as docs de Workers Logs e do Query Builder (`$workers.event.request.cf.country`).
+  - **Decisão do titular:** desligá-los (abaixo), e não mudar o texto.
+
+**Decisão.**
+- **Texto final** em `src/data/privacy.ts` (última atualização 2026-11-10, dia do deploy do PR 1). Saíram o aviso "Texto em revisão…", as etiquetas "A revisar" e o campo `underReview` do tipo. Entrou o mapa `links` (placeholders `{chave}`, como o `{email}`); um placeholder desconhecido faz o pré-render falhar.
+- **Bases legais:**
+  - **art. 7º, V:** dados do formulário e do WhatsApp, procedimentos preliminares relacionados a um contrato, a pedido do titular;
+  - **art. 7º, IX, e art. 10:** dados técnicos contra spam e abuso (IP, sinais do Turnstile, contador do rate limit), legítimo interesse do controlador, limitado ao estritamente necessário.
+- **Agente de tratamento de pequeno porte** (Resolução CD/ANPD nº 2/2022): o controlador, pessoa física sob o nome Rosso Software, está dispensado de indicar encarregado (art. 11). O canal para titulares e para a ANPD é `contato@rossosoftware.com`.
+- **Transferência internacional:** Cloudflare, Resend e Google tratam os dados fora do Brasil, principalmente nos EUA:
+  - para os dados do formulário, a transferência é necessária aos procedimentos preliminares pedidos pelo titular (**art. 33, IX, combinado com o art. 7º, V**);
+  - para os dados técnicos, ela segue os mecanismos do art. 33 e a **Resolução CD/ANPD nº 19/2024** (ver pendência a).
+- **Operadores e exceção:** Cloudflare, Resend e Google tratam os dados para prestar os serviços, seguindo as instruções do controlador (art. 39). A exceção é o Turnstile: pelo item 4 do [Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/), a Cloudflare também usa os sinais para aprimorar os próprios serviços de segurança, como controladora. O texto diz isso e linka o addendum.
+- **WhatsApp:** número, nome de perfil e mensagens têm a mesma finalidade e o mesmo prazo do formulário (12 meses após o último contato).
+- **Invocation logs desligados** (`observability.logs.invocation_logs: false` no `wrangler.jsonc`, também no bloco `previews`, que não herda configuração), pelo **princípio da necessidade (art. 6º, III)**: o site não precisa do IP, do user agent nem da localização de cada requisição para funcionar nem para diagnosticar falhas. Os `logEvent` continuam. Pela documentação, logs próprios (`console.log`) não são enriquecidos com cabeçalhos, e o tracing não está habilitado (exigiria `traces.enabled`). **Conferência depois do merge:** Workers & Pages → `rosso-site` → Observability → Events; os eventos não podem trazer `request.headers` nem `request.cf`. Se trouxerem, parar e reavaliar.
+- **Regência:** "responder ao seu contato" na política e na nota do formulário (`src/data/contact.ts`).
+- **Trava do lançamento:** passa a ser "política revisada pelo titular com base na LGPD (este ADR)" (ADR-024, `docs/launch-domain.md`).
+
+**Pendências do titular** (fora do repositório; não bloqueiam o lançamento):
+- **(a)** Verificar se o DPA da Cloudflare inclui as cláusulas-padrão contratuais da ANPD (Resolução nº 19/2024) e, se não, qual mecanismo do art. 33 cobre os dados técnicos.
+- **(b)** Avaliar trocar o Gmail pessoal por um serviço com contrato de operador (DPA).
+- **(c)** Manter um registro simplificado das operações de tratamento (planilha interna, fora do repositório).
+- **(d)** Rotina de exclusão das mensagens após 12 meses no Gmail e no WhatsApp.
+- **(e)** Revisão por advogado quando houver CNPJ ou dados de clientes em sistemas.
+
+**Alternativas.**
+- **Esperar a revisão por advogado:** adiaria o lançamento sem prazo, para um tratamento pequeno (formulário de contato, sem dados sensíveis, sem perfis). Fica como pendência (e).
+- **Manter os invocation logs e declarar o IP no texto:** preterida. Os logs não são necessários (art. 6º, III), e o `logEvent` já cobre o diagnóstico do `/api/contact`.
+
+**Consequências.**
+- Mudar o texto = editar `src/data/privacy.ts` (inclusive `updatedAt`) e registrar aqui. O `e2e/structure.spec.ts` falha se sobrar "a revisar" ou um `{placeholder}` não renderizado.
+- **Recurso novo que grave algo no navegador, colete dados ou envie dados a um terceiro novo:** revisar a política antes do deploy.
+- Sem invocation logs, os Events do painel deixam de listar cada requisição e ficam só as linhas do `logEvent`; as métricas agregadas do Worker (requisições, erros, CPU) continuam. Para depurar ao vivo, `wrangler tail` (mostra a requisição na hora e não grava nada).

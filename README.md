@@ -155,7 +155,7 @@ Resumo do modelo de ameaças (ADR-019 em [`docs/decisions.md`](docs/decisions.md
 
 - **Formulário:** checagem de `Origin`, limite de envios por IP, Turnstile validado no servidor, honeypot, validação com Zod no cliente e no Worker, escape de HTML no corpo do e-mail e assunto sem quebras de linha.
 - **Cabeçalhos em todas as respostas:** CSP sem `'unsafe-inline'` em scripts, HSTS, `nosniff`, Referrer-Policy e Permissions-Policy; `noindex` fora de `rossosoftware.com`.
-- **Logs:** sem dados pessoais (só rota, status, motivo e código técnico).
+- **Logs:** sem dados pessoais (só rota, status, motivo e código técnico). Os invocation logs automáticos da plataforma ficam desligados, porque gravariam IP e cabeçalhos de cada requisição.
 - **Segredos:** só como secrets do Worker; o `check:secrets` falha o build se algum aparecer em `dist/`.
 - **Dependências:** Dependabot semanal e `npm audit` registrado a cada sprint.
 
