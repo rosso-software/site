@@ -158,7 +158,7 @@ Accordion acessível (shadcn/Radix). Perguntas (respostas propostas no Sprint 2 
 - **Sem CNPJ.**
 
 ### Página `/privacidade`
-Política simples, adequada à LGPD: quais dados o formulário coleta, finalidade (responder o contato), não compartilhamento (exceto os operadores técnicos necessários, como o provedor de e-mail) e como pedir a exclusão (`contato@rossosoftware.com`). Texto proposto no Sprint 4 para revisão.
+Política simples, adequada à LGPD: quais dados o formulário coleta, finalidade (responder ao contato), não compartilhamento (exceto os operadores técnicos necessários, como o provedor de e-mail) e como pedir a exclusão (`contato@rossosoftware.com`). Texto proposto no Sprint 4 e revisado pelo titular com base na LGPD em 2026-11-03 (ADR-025).
 
 ## 5. Animações: regras gerais
 
@@ -189,7 +189,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 ├─ eslint.config.js  .prettierrc  .prettierignore  components.json  vitest.config.ts
 ├─ scripts/ prerender.ts
 ├─ .env.example  .gitignore  .nvmrc
-├─ public/ favicon.svg  favicon-32.png  apple-touch-icon.png  icon-512.png  og-image.png
+├─ public/ favicon-32.png  apple-touch-icon.png  icon-512.png  og-image.png
 │          logo-light.png  site.webmanifest  404.html   (robots.txt e sitemap.xml: gerados no build)
 ├─ worker/ index.ts  contact.ts  turnstile.ts  email.ts
 ├─ src/
@@ -213,7 +213,7 @@ Política simples, adequada à LGPD: quais dados o formulário coleta, finalidad
 
 - **Lighthouse mobile ≥ 90** em Performance, Acessibilidade, Boas Práticas e SEO.
 - **SEO:** `<title>` e `description` em pt-BR; Open Graph + Twitter Card com imagem 1200×630; `sitemap.xml` e `robots.txt`; JSON-LD `Organization`; `lang="pt-BR"`; URL canônica.
-- **Favicon e OG:** **exportados do Figma** pelo titular e colocados em `public/` (ADR-012). Arquivos: `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png` (180), `icon-512.png`, `og-image.png` (1200×630, fundo preto, símbolo e nome). Até lá, ficam placeholders com os nomes finais.
+- **Favicon e OG:** **exportados do Figma** pelo titular e colocados em `public/` (ADR-012). Arquivos: `favicon-32.png`, `apple-touch-icon.png` (180), `icon-512.png` (símbolo na área segura maskable), `og-image.png` (1200×630, fundo preto, símbolo e nome) e `logo-light.png` (512, JSON-LD). Finais entregues em 2026-11-03; o `favicon.svg` provisório saiu (ADR-012).
 - **Acessibilidade:** HTML semântico, skip link, foco visível (`brand-light`), contraste AA, `alt` em todas as imagens, teclado no menu e no accordion.
 - **Imagens:** `vite-imagetools` → `<picture>` AVIF/WebP com `srcset`, `loading="lazy"` e `decoding="async"` (exceto acima da dobra), `width`/`height` explícitos.
 - **Fontes:** Inter recortado (`scripts/subset-fonts.ts`, ADR-018: Latin, Latin-1, Latin Extended-A, pesos 400–500, itálico só no título), `font-display: swap`, preload das fontes críticas por página.
