@@ -60,25 +60,82 @@ const exists = (file: string) =>
   )
 
 /**
- * Fails the build unless a public/ image the metadata points to (share image,
- * JSON-LD logo) exists as a PNG with the declared size: a wrong Figma export
- * would otherwise only show up in a social preview or in Search Console.
+ * Fails the build unless a public/ image (share image, JSON-LD logo, favicons,
+ * manifest icons) exists as an opaque PNG with the declared size: a wrong Figma
+ * export would otherwise only show up in a social preview, a browser tab or in
+ * Search Console. Opaque because every one of them is drawn on its own
+ * background (black, or white for the logo), and iOS fills transparency of the
+ * touch icon with black or white on its own.
  */
 async function assertPublicPng(image: PublicImage): Promise<void> {
   const png = await readFile(path.join(clientDir, image.path)).catch(() => {
     throw new Error(`public${image.path} not found`)
   })
-  const size = pngSize(png)
-  if (size?.width !== image.width || size.height !== image.height) {
+  const header = pngHeader(png)
+  if (header?.width !== image.width || header.height !== image.height) {
     throw new Error(`public${image.path} must be a ${image.width}×${image.height} PNG`)
   }
+  if (header.hasAlpha) throw new Error(`public${image.path} must be opaque (PNG without alpha)`)
 }
 
-/** Width and height from a PNG header (IHDR), or undefined when it is not a PNG. */
-function pngSize(png: Buffer): { width: number; height: number } | undefined {
+/**
+ * Size and transparency from a PNG's chunks, or undefined when it is not a PNG.
+ * Alpha means a color type with an alpha channel (4, 6) or a tRNS chunk.
+ */
+function pngHeader(png: Buffer): { width: number; height: number; hasAlpha: boolean } | undefined {
   const signature = '89504e470d0a1a0a'
   if (png.subarray(0, 8).toString('hex') !== signature) return undefined
-  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20) }
+  const colorType = png.readUInt8(25)
+  let hasAlpha = colorType === 4 || colorType === 6
+  // Chunks: 4-byte length, 4-byte type, data, 4-byte CRC.
+  for (let offset = 8; offset + 8 <= png.length;) {
+    const length = png.readUInt32BE(offset)
+    const type = png.toString('latin1', offset + 4, offset + 8)
+    if (type === 'tRNS') hasAlpha = true
+    if (type === 'IDAT' || type === 'IEND') break // tRNS always comes before IDAT
+    offset += 12 + length
+  }
+  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20), hasAlpha }
+}
+
+/** `NxN` from a `sizes` attribute or manifest field; undefined for `any` or a list. */
+function parseSize(sizes: string | undefined): { width: number; height: number } | undefined {
+  const match = /^(\d+)x(\d+)$/.exec(sizes?.trim() ?? '')
+  return match ? { width: Number(match[1]), height: Number(match[2]) } : undefined
+}
+
+const LINK_TAG = /<link\b[^>]*>/g
+const attribute = (tag: string, name: string) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1]
+
+/**
+ * Icons declared by an HTML file (`rel="icon"`, `rel="apple-touch-icon"`) and
+ * by the web manifest. The declarations are the source of truth: each one must
+ * name a single size, and the file must match it (assertPublicPng).
+ */
+function declaredIcons(html: string, source: string): PublicImage[] {
+  const icons: PublicImage[] = []
+  for (const tag of html.match(LINK_TAG) ?? []) {
+    const rel = attribute(tag, 'rel')
+    if (rel !== 'icon' && rel !== 'apple-touch-icon') continue
+    const href = attribute(tag, 'href') ?? ''
+    const size = parseSize(attribute(tag, 'sizes'))
+    if (!href.endsWith('.png') || !size) {
+      throw new Error(`${source}: ${rel} must be a PNG with sizes="NxN" (${href})`)
+    }
+    icons.push({ path: href, ...size })
+  }
+  return icons
+}
+
+function manifestIcons(manifest: string): PublicImage[] {
+  const { icons = [] } = JSON.parse(manifest) as { icons?: { src: string; sizes?: string }[] }
+  return icons.map((icon) => {
+    const size = parseSize(icon.sizes)
+    if (!icon.src.endsWith('.png') || !size) {
+      throw new Error(`site.webmanifest: icon must be a PNG with sizes "NxN" (${icon.src})`)
+    }
+    return { path: icon.src, ...size }
+  })
 }
 
 /**
@@ -120,6 +177,17 @@ const { pages, seo } = prerender
 // dist/client already holds the copy of public/.
 await assertPublicPng(seo.shareImage)
 await assertPublicPng(seo.logo)
+// The static 404 is not in `pages` but declares icons too.
+const iconSources = [...pages.map((page) => page.file), '404.html']
+for (const file of iconSources) {
+  const html = await readFile(path.join(clientDir, file), 'utf8')
+  for (const icon of declaredIcons(html, file)) await assertPublicPng(icon)
+}
+for (const icon of manifestIcons(
+  await readFile(path.join(clientDir, 'site.webmanifest'), 'utf8'),
+)) {
+  await assertPublicPng(icon)
+}
 
 for (const page of pages) {
   const file = path.join(clientDir, page.file)
