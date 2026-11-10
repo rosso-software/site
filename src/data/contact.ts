@@ -103,7 +103,7 @@ export const contact: ContactData = {
     honeypotLabel: 'Deixe este campo em branco',
     submit: 'Enviar mensagem',
     submitting: 'Enviando…',
-    privacyNote: 'Seus dados servem só para responder o contato.',
+    privacyNote: 'Seus dados servem só para responder ao seu contato.',
     privacyLink: 'Política de Privacidade',
     verificationPending: 'Aguarde a verificação anti-spam terminar e envie de novo.',
     verificationUnavailable:
