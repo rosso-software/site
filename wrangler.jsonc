@@ -3,6 +3,13 @@
   "name": "rosso-site",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-12",
+  // Custom Domain (ADR-024): the deploy creates the DNS record and the certificate.
+  "routes": [{ "pattern": "rossosoftware.com", "custom_domain": true }],
+  // Explicit on purpose: with `routes`, workers_dev defaults to false, which
+  // would switch off rosso-site.rosso-software.workers.dev, and preview_urls
+  // follows it (Worker Previews of every branch).
+  "workers_dev": true,
+  "preview_urls": true,
   "assets": {
     // The asset directory is set by @cloudflare/vite-plugin; do not declare it here.
     "not_found_handling": "404-page",
