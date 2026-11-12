@@ -27,7 +27,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 | 021 | Páginas de case (`/cases/<slug>`) | Proposta (futuro) |
 | 022 | SEO técnico gerado no pré-render | Aceita |
 | 023 | Testes e2e de acessibilidade e CSP (Playwright + axe) | Aceita |
-| 024 | Domínio: Custom Domain + Redirect Rule do `www` | Aceita (a aplicar no lançamento; trava atualizada pelo ADR-025) |
+| 024 | Domínio: Custom Domain + Redirect Rule do `www` | Aplicado em 2026-11-12 |
 | 025 | Política de privacidade revisada (LGPD) | Aceita |
 
 ---
@@ -535,7 +535,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
   - **Sem `'unsafe-eval'`:** o Zod roda em modo `jitless` para não testar `new Function`.
   - **Testado** no Playwright, sem violações: intro, animações, Turnstile, envio, privacidade e 404.
 - **Cabeçalhos da API:** o `_headers` não vale para respostas do Worker (doc da Cloudflare), então `worker/http.ts` aplica os mesmos cabeçalhos base, com CSP `default-src 'none'; frame-ancestors 'none'` e `Cache-Control: no-store`. Os valores ficam num módulo só (`worker/securityHeaders.ts`), usado pelo Worker e pelo script.
-- **HSTS** `max-age=31536000; includeSubDomains`, sem `preload` (difícil de desfazer). Todo subdomínio futuro de `rossosoftware.com` vai precisar de HTTPS; o `send.` (Resend) não serve HTTP.
+- **HSTS** `max-age=31536000; includeSubDomains`, sem `preload` (difícil de desfazer). Todo subdomínio futuro de `rossosoftware.com` vai precisar de HTTPS; os registros do Resend (`send`, `rsend`) são de e-mail e não servem páginas.
 - **`X-Robots-Tag: noindex, nofollow` fora de `rossosoftware.com` (pedido do titular):**
   - **Assets:** regra de host no `_headers` (`https://:host.rosso-software.workers.dev/*`; o placeholder casa um rótulo de DNS e cobre o Worker e as previews).
   - **API:** o Worker marca toda resposta cujo host não seja `rossosoftware.com`.
@@ -648,7 +648,7 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 **Consequências.** O primeiro uso precisa de `npx playwright install chromium`. Achados da primeira rodada (corrigidos na 5b): link do logo com 24px de altura, botões dos planos com 40–42px e skip link focado com 36px.
 
 ## ADR-024 — Domínio: Custom Domain + Redirect Rule do `www`
-**Data:** 2026-11-01 · **Status:** Aceita (a aplicar no lançamento; trava atualizada pelo ADR-025: política revisada pelo titular, PR `lancamento/pre-dominio` mergeado e conferido)
+**Data:** 2026-11-01 · **Status:** Aplicado em 2026-11-12 (trava atualizada pelo ADR-025: política revisada pelo titular, PR `lancamento/pre-dominio` mergeado e conferido)
 
 **Decisão.** Passo a passo em `docs/launch-domain.md`.
 - **Apex como Custom Domain** no `wrangler.jsonc` (`routes: [{ pattern: "rossosoftware.com", custom_domain: true }]`): versionado e revisado em PR; o deploy cria o registro DNS e o certificado. **O merge desse PR na `main` é o lançamento** (o Workers Builds publica na hora); ele só é aberto no dia.
@@ -661,6 +661,18 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 **Consequências.** Rollback = reverter o PR e desativar a regra. Os registros de e-mail (Email Routing e Resend) não são tocados em nenhum passo.
 
 **Trava do lançamento (2026-11-03, ADR-025).** A pré-condição deixa de ser "revisão profissional da política" e passa a ser **"política revisada pelo titular com base na LGPD (ADR-025)"**, entregue no PR `lancamento/pre-dominio` e conferida no `workers.dev` antes do PR do domínio (`lancamento/dominio`). A revisão por advogado vira pendência futura (ADR-025, item e).
+
+**Aplicação (2026-11-12).** Registro completo em `docs/sprints/lancamento.md`.
+- **PR `lancamento/dominio` mergeado:** custom domain e certificado ativos. O `workers.dev` e as previews continuam no ar, com `noindex`.
+- **`www`:** o template "Redirect from WWW to root" agora usa **Wildcard pattern**:
+  - Request URL `https://www.rossosoftware.com/*`;
+  - Target URL `https://rossosoftware.com/${1}`;
+  - 301, com "Preserve query string" marcado.
+  
+  É o mesmo efeito da expressão dinâmica prevista acima. Um erro de digitação no Target URL (sem `.com`) foi pego pelo `curl -sI` e corrigido. Por isso o runbook passou a exigir a conferência do `location` exato.
+- **Turnstile:** `rossosoftware.com` adicionado ao widget, e a site key publicada (final `Qhc8`) foi **confirmada** no painel.
+- **DNS:** entraram só o registro Worker do domínio raiz, o `AAAA www` e o `TXT` do Search Console. Email Routing, Resend (`CNAME send`/`rsend`, `TXT resend._domainkey`, `_dmarc`) e o `TXT` de verificação do GitHub ficaram inalterados.
+- **Resultados:** securityheaders.com **A+**; PageSpeed mobile 94 / 100 / 92 / 100.
 
 ## ADR-025 — Política de privacidade revisada (LGPD)
 **Data:** 2026-11-03 · **Status:** Aceita
