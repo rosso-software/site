@@ -1,5 +1,7 @@
 # Lançamento — `rossosoftware.com`
 
+> ✅ **Concluído em 2026-11-12.** O site está no ar em `https://rossosoftware.com`, com todas as conferências pós-lançamento aprovadas (seção "Lançamento (2026-11-12)").
+
 ## Objetivo
 Pôr o site no ar no domínio, em dois PRs, nesta ordem:
 1. **`lancamento/pre-dominio`:** política de privacidade revisada, favicons finais e trava do lançamento atualizada. Vai para a `main` e é conferido no `workers.dev` **antes** do domínio.
@@ -153,8 +155,66 @@ git commit -m "docs: registra revisão da política e atualiza trava do lançame
   - `npx wrangler deploy --dry-run`: configuração válida (não publica nada).
   - `npm run lint`: sem erros. `npm test`: 110. `npm run test:e2e`: 52 passando, 6 pulados.
 
-### Lançamento
-A preencher no dia (`docs/launch-domain.md`, passos 1 a 8).
+### Lançamento (2026-11-12)
+Executado pelo titular, seguindo o `docs/launch-domain.md`. Status: **concluído**.
+
+**A. Painel, antes do merge**
+- **A1 DNS** (passo 1): sem `A`/`AAAA`/`CNAME` no domínio raiz nem no `www`, e sem `CAA`. Print da lista guardado pelo titular, fora do repositório.
+- **A2 Turnstile** (passo 5):
+  - `rossosoftware.com` adicionado ao widget;
+  - entrada do `workers.dev` mantida, para as previews;
+  - a site key publicada termina em `Qhc8` (pendência antiga resolvida).
+- **A3 Always Use HTTPS:** ligado. O HSTS do painel **não** foi ligado, porque o site envia o próprio (ADR-019).
+- **A4 Workers Builds:** branch de produção `main`, sem alterações.
+
+**B. Merge do PR 2 (o lançamento)**
+- `lancamento/dominio` mergeado com "Rebase and merge": `668b747` (docs) e `0e37bd1` (`feat: publica o site em rossosoftware.com`).
+- O deploy criou o registro **Worker** do domínio raiz. Custom domain e certificado ativos.
+
+**C. `www` → domínio raiz** (passo 3)
+- DNS: `AAAA www 100::`, **Proxied**.
+- Redirect Rule (template "Redirect from WWW to root", que na interface atual usa **Wildcard pattern**):
+  - **Request URL:** `https://www.rossosoftware.com/*`;
+  - **Target URL:** `https://rossosoftware.com/${1}`;
+  - **Status:** 301, com **Preserve query string** marcado.
+- **Incidente:**
+  - Na primeira configuração, o Target URL ficou sem o `.com` (`https://rossosoftware/${1}`).
+  - O `curl -sI` mostrou o `location` errado, e a regra foi corrigida no painel antes de o passo ser dado como concluído.
+  - **Lição:** conferir todo redirect com `curl -sI` e comparar o `location` exato antes de encerrar o passo. Um 301 errado fica em cache no navegador; teste no navegador só em janela anônima. O runbook ganhou essa conferência.
+
+**D. Conferências pós-lançamento** (passo 7): todas ✔
+- **D1:** `https://rossosoftware.com` abre com cadeado válido.
+- **D2:** `https://www.rossosoftware.com/qualquer?x=1` → 301 para `https://rossosoftware.com/qualquer?x=1` (caminho e query preservados).
+- **D3:** `http://` → `https://`.
+- **D4:** cabeçalhos em `/`, `/privacidade`, `/nao-existe` e `/api/health`:
+  - status 200, 200, 404 e 200;
+  - HSTS (`max-age=31536000; includeSubDomains`), CSP, `nosniff`, Referrer-Policy e Permissions-Policy em todos;
+  - nenhum `X-Robots-Tag` no domínio;
+  - o `/api/health` tem a CSP própria da API (`default-src 'none'; frame-ancestors 'none'`).
+- **D5:** o `workers.dev` continua no ar com `X-Robots-Tag: noindex, nofollow`.
+- **D6:** o `robots.txt` tem `Allow: /` e `Sitemap: https://rossosoftware.com/sitemap.xml`; o `sitemap.xml` lista as URLs do domínio.
+- **D7:** um envio real pelo formulário, com o ok do titular: e-mail recebido.
+- **D8:** um e-mail externo para `contato@rossosoftware.com` chegou no Gmail (Email Routing intacto).
+- **D9:** DNS comparado com o print do A1. Só entraram o registro Worker do domínio raiz, o `AAAA www` e o `TXT` de verificação do Search Console. Os registros de e-mail estão inalterados.
+- **D10:** securityheaders.com deu **A+**.
+- **D11:** Google Search Console:
+  - propriedade de **Domínio** verificada por `TXT`;
+  - sitemap enviado com a **URL completa** (`https://rossosoftware.com/sitemap.xml`, exigência da propriedade de Domínio), status "Processado".
+- **D12:** Rich Results Test: Organization sem erros.
+- **D13:** preview do OG com imagem, título e descrição corretos no WhatsApp e no LinkedIn Post Inspector. Os avisos de "author" e "publish date" do LinkedIn são de artigos e não se aplicam.
+- **D14:** PageSpeed Insights mobile (Moto G Power emulado, Lighthouse 13.x):
+
+  | Performance | Accessibility | Best Practices | SEO |
+  |---|---|---|---|
+  | 94 | 100 | 92 | 100 |
+
+  - **Métricas:** FCP 2,1 s · LCP 2,1 s · TBT 0 ms · CLS 0 · Speed Index 4,3 s.
+  - O Speed Index e o FCP em laranja vêm da intro de marca e das entradas do hero, uma decisão de design (ADR-018). Não alterar sem uma decisão de design futura.
+
+**Pendências depois do lançamento**
+- **Titular:** confirmar se o aviso "Siteverify isn't being called" do painel do Turnstile sumiu depois do envio real do D7.
+- **Opcional:** o item do runbook "Observability → Events com `reason: "sent"`, sem `request.headers`/`cf`" não foi registrado em 2026-11-12. A mesma conferência, com `origin_denied`, foi feita em 2026-11-10.
+- As demais pendências abertas estão no `CLAUDE.md`, em "Pendências abertas".
 
 ## Commits previstos (PR 2)
 ```bash
