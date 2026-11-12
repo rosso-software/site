@@ -119,5 +119,48 @@ git add docs/decisions.md docs/launch-domain.md docs/brief.md docs/sprints/lanca
 git commit -m "docs: registra revisão da política e atualiza trava do lançamento"
 ```
 
+## Conferência pós-merge (PR 1)
+- **Data:** 2026-11-10.
+- **Merge:** "Rebase and merge"; os 4 commits estão na `main` (`ad62e83`, `87b19e5`, `94ed938`, `50693ce`). A árvore da `main` é idêntica à da branch, e a `lancamento/pre-dominio` foi apagada no remoto (pelo titular) e no local.
+- **Deploy = `main`:** os hashes de script da CSP em produção são os mesmos do `_headers` gerado localmente a partir da mesma árvore.
+- **Produção (`https://rosso-site.rosso-software.workers.dev`):**
+  - **`/privacidade`:**
+    - "Última atualização: 10 de novembro de 2026" (`datetime="2026-11-10"`);
+    - frase do Turnstile no armazenamento e link "política de privacidade do Turnstile" presentes;
+    - sem "a revisar" e sem "guarda apenas";
+    - a home mostra "responder ao seu contato" no formulário.
+  - **Ícones** (Chrome headless real, cache desligado, eventos de rede via CDP):
+    - `/`, `/privacidade` e `/nao-existe` pedem só `/favicon-32.png` (200 `image/png`);
+    - nenhum pedido de `favicon.svg` (o arquivo responde 404) e nenhum outro 4xx;
+    - manifest sem erros, com `icon-512.png` em `any` e `maskable`;
+    - `apple-touch-icon.png` e `icon-512.png` respondem 200 `image/png`.
+  - **Cabeçalhos** (GET em `/`, `/privacidade`, `/nao-existe` e `/api/health`): CSP, HSTS (`max-age=31536000; includeSubDomains`), `nosniff`, Referrer-Policy, Permissions-Policy e `X-Robots-Tag: noindex, nofollow` em todos. A 404 responde com status 404, e o `/api/health` usa a CSP da API (`default-src 'none'`). `HEAD /api/health` → 405 (esperado: a rota só aceita GET).
+  - **`POST /api/contact` sem `Origin`:** 403 `{"ok":false,"error":"Origem não permitida."}`. Nenhum e-mail sai, porque a checagem de origem vem antes de tudo.
+- **Observability (titular, no painel, 2026-11-10):** em Workers & Pages → `rosso-site` → Observability → Events, o evento do POST (~19:45, horário de Brasília) traz só a linha do `logEvent` (`origin_denied`) e os metadados da plataforma, **sem `request.headers` nem `request.cf`**. Desligar os invocation logs bastou (ADR-025). ✔
+- **Pré-condições do lançamento** (`docs/launch-domain.md`, passo 0) cumpridas. O único commit novo depois da conferência é o registro abaixo, só de docs, que entra na branch `lancamento/dominio` como commit separado.
+
 ## Registro de execução (PR 2, `lancamento/dominio`)
-A preencher no dia do lançamento (`docs/launch-domain.md`, passos 1 a 8).
+
+### Preparação (2026-11-10)
+- **Branch:** `lancamento/dominio`, criada da `main` atualizada (`50693ce`). Ainda sem push: o titular faz primeiro os passos do painel que vêm antes do merge.
+- **Única mudança de código:** `wrangler.jsonc`, com o Custom Domain `rossosoftware.com` mais `workers_dev: true` e `preview_urls: true` explícitos (`docs/launch-domain.md`, passo 2).
+  - Documentação do Wrangler reconferida em 2026-11-10: `workers_dev` "defaults to `true` when the configuration has no `route` or `routes`, and `false` otherwise", e `preview_urls`, se omitido, não muda a configuração existente. Os dois explícitos continuam sendo o certo.
+  - Doc de Custom Domains: não é possível criar o domínio sobre um hostname com `CNAME`. O deploy cria o registro DNS e um Advanced Certificate, e esse certificado não é apagado se o domínio sair.
+- **Commits de docs no mesmo PR:** este registro (conferência pós-merge do PR 1) e as duas pré-condições marcadas no `launch-domain.md`.
+- **Branches antigas** (`sprint-2/…` a `sprint-5/…`): nenhuma aparece em `git branch --merged main`, porque o "Rebase and merge" gera SHAs novos. O último estado de cada uma existe no histórico da `main`, e o único commit sem equivalente (`a824015` na `sprint-4/contato`) é vazio. Mantidas até a decisão do titular.
+- **Build / testes:**
+  - `npm run build`: OK; `check:secrets` sem segredos; `wrangler.json` gerado com `routes` (custom domain), `workers_dev: true`, `preview_urls: true` e `invocation_logs: false` nos dois blocos.
+  - `npx wrangler deploy --dry-run`: configuração válida (não publica nada).
+  - `npm run lint`: sem erros. `npm test`: 110. `npm run test:e2e`: 52 passando, 6 pulados.
+
+### Lançamento
+A preencher no dia (`docs/launch-domain.md`, passos 1 a 8).
+
+## Commits previstos (PR 2)
+```bash
+git add docs/sprints/lancamento.md docs/launch-domain.md
+git commit -m "docs: registra conferência pós-merge do pré-lançamento"
+
+git add wrangler.jsonc
+git commit -m "feat: publica o site em rossosoftware.com"
+```
