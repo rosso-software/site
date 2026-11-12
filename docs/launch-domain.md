@@ -14,7 +14,7 @@ Passo a passo do dia em que o site passa a responder em `https://rossosoftware.c
 - [x] OG: `public/og-image.png` (1200×630), entregue na Sprint 5b. ✔
 - [x] Logo do JSON-LD: `public/logo-light.png` (512×512), entregue na Sprint 5b. ✔
 - [x] Favicons finais: `favicon-32.png`, `apple-touch-icon.png` e `icon-512.png` (maskable), entregues em 2026-11-03; `favicon.svg` removido (ADR-012). ✔ O build confere tamanho, formato e opacidade de todos.
-- [ ] **PR `lancamento/pre-dominio` mergeado na `main`**, com build verde no Workers Builds e conferido em `https://rosso-site.rosso-software.workers.dev`:
+- [x] **PR `lancamento/pre-dominio` mergeado na `main`**, com build verde no Workers Builds e conferido em `https://rosso-site.rosso-software.workers.dev` (2026-11-10, registro em `docs/sprints/lancamento.md`):
   - `/privacidade` com o texto final e a data certa ("Última atualização");
   - ícone na aba e `/site.webmanifest` com as duas entradas do `icon-512.png`;
   - **Workers Logs sem cabeçalhos** (ADR-025): gerar uma linha do `logEvent` sem enviar e-mail, com `curl -s -X POST https://rosso-site.rosso-software.workers.dev/api/contact` (sem `Origin`: 403, `reason: "origin_denied"`). Depois, em **Workers & Pages → `rosso-site` → Observability → Events**, confirmar que:
@@ -23,7 +23,7 @@ Passo a passo do dia em que o site passa a responder em `https://rossosoftware.c
     - um `GET /api/health` não gera evento (não há mais invocation log).
 
     Se aparecer cabeçalho, IP ou `cf`, **pare**: desligar os invocation logs não bastou.
-- [ ] Nenhuma outra mudança na `main` depois da conferência acima (senão, conferir de novo).
+- [x] Nenhuma outra mudança na `main` depois da conferência acima (senão, conferir de novo). O registro da conferência vai junto do PR do domínio, como commit só de docs.
 - [ ] Acesso ao painel da Cloudflare (zona `rossosoftware.com`), com 2FA.
 - [ ] Um horário em que dá para acompanhar o deploy e os testes do passo 7 (~1 hora).
 
