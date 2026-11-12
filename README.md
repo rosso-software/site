@@ -2,8 +2,8 @@
 
 Site da **Rosso Software**, empresa de desenvolvimento web: portfólio, serviços com preços transparentes e contato por WhatsApp ou formulário. O próprio site é a peça principal do portfólio, com intro de marca e animações de scroll feitas com GSAP e Lenis.
 
-- **Produção:** `https://rossosoftware.com` (domínio em preparação; passo a passo em [`docs/launch-domain.md`](docs/launch-domain.md)).
-- **Ambiente de testes:** `https://rosso-site.rosso-software.workers.dev` (fora do Google, com `noindex`).
+- **Produção:** [https://rossosoftware.com](https://rossosoftware.com) (no ar desde 2026-11-12; runbook do domínio em [`docs/launch-domain.md`](docs/launch-domain.md)).
+- **Ambiente técnico:** `https://rosso-site.rosso-software.workers.dev` e as previews por branch, fora do Google (`noindex`).
 
 ![Hero do site no desktop: título "Do primeiro clique ao pedido fechado: sites e sistemas feitos para vender." sobre a grade com traços em carmim](docs/sprints/sprint-5/screens/depois/1440-01-hero-viewport.webp)
 

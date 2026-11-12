@@ -19,6 +19,8 @@ Site institucional de **Rosso Software** (`rossosoftware.com`), empresa de desen
 
 O repositório é **público** e também é portfólio de um dev fullstack em busca de vagas. Recrutadores vão ler o código: ele precisa ser limpo, tipado, organizado e documentado.
 
+**Status:** **lançado em `https://rossosoftware.com` em 2026-11-12** (registro em `docs/sprints/lancamento.md`, ADR-024). O `rosso-site.rosso-software.workers.dev` e as previews por branch continuam como ambiente técnico, com `noindex`. Todo merge na `main` vai direto para produção.
+
 ## Stack
 
 Regra de versões: usar sempre a **versão estável mais recente compatível entre si**, não a versão citada em briefings. Na instalação, confirme as versões (`npm view <pacote> version`), atualize esta tabela e registre as mudanças de API em `docs/decisions.md` (ADR-002).
@@ -180,7 +182,7 @@ O repositório é **público**. Regras obrigatórias:
 - **Antes de mostrar os comandos de commit**, o Claude verifica o que entra: `git status`, revisão do diff e uma busca por padrões de segredo (`re_[A-Za-z0-9]`, `0x4[A-Za-z0-9_-]{20,}`, `RESEND_API_KEY=.`, `SECRET_KEY=.`). Se algo aparecer, para e avisa.
 - Não pedir que o usuário cole segredos no chat.
 - O Worker nunca devolve detalhes de erro internos ao cliente (só mensagem genérica; detalhes vão para o log).
-- DNS: o domínio tem registros de **Email Routing** (MX/SPF) e do **Resend** (`send`, DKIM, `_dmarc`). **Nunca remova nem altere** esses registros. Só adicione o que o Worker precisar.
+- DNS: o domínio tem registros de **Email Routing** (MX/SPF), do **Resend** (`CNAME send`, `CNAME rsend`, `TXT resend._domainkey`, `TXT _dmarc`), da verificação do **GitHub** (`TXT _gh-rosso-software…`) e do **Search Console** (`TXT google-site-verification`). **Nunca remova nem altere** esses registros. Só adicione o que o Worker precisar. Lista completa no aviso do topo de `docs/launch-domain.md`.
 - **`dist/` nunca é commitado** (está no `.gitignore`). O `vite build` gera `dist/rosso_site/.dev.vars` (cópia dos valores locais do `.dev.vars`, para o `vite preview`): esse arquivo **nunca é publicado**, porque o `wrangler deploy` não o envia e no CI ele nem existe. É o único arquivo de `dist/` que o `check:secrets` ignora (Sprint 4).
 - **`check:secrets`** (Sprint 4) procura em `dist/` os padrões acima e os valores exatos de `RESEND_API_KEY`/`TURNSTILE_SECRET_KEY` quando disponíveis localmente. Uma ocorrência de `0x4…` só é ignorada se for igual ao **valor exato** de `PUBLIC_TURNSTILE_SITE_KEY`, nunca pelo formato (o secret do Turnstile tem o mesmo prefixo).
 - **Logs sem dados pessoais (LGPD):** nenhum `console.log`/`console.error` pode conter nome, e-mail, WhatsApp ou mensagem do visitante, nem a mensagem crua de um erro (pode citar o corpo da requisição). No Worker, logue só com `logEvent` (`worker/log.ts`): rota, status, motivo fixo (`honeypot`, `origin_denied`, `rate_limited`, `turnstile_failed`, `resend_error`…), código técnico e timestamp. O teste do handler confere isso. Os **invocation logs** da plataforma ficam desligados (`observability.logs.invocation_logs: false`, também em `previews`, ADR-025): eles gravariam cabeçalhos, IP e localização de cada requisição. Não ligue tracing nem invocation logs sem revisar a política.
@@ -191,12 +193,22 @@ O repositório é **público**. Regras obrigatórias:
 
 ## Pendências abertas
 
-- **Domínio:** preparado (`docs/launch-domain.md`, ADR-024). Trava: **política revisada pelo titular com base na LGPD (ADR-025)** e PR `lancamento/pre-dominio` mergeado e conferido no `workers.dev` (incluindo os Workers Logs sem cabeçalhos). O PR do custom domain (`lancamento/dominio`) só é aberto no dia: o merge dele é o lançamento.
-- **Política de privacidade:** texto final revisado pelo titular (ADR-025, 2026-11-03). Mudou algo que grava no navegador, coleta dados ou envia dados a um terceiro novo? Revise a política antes do deploy. Pendências do titular no ADR-025: (a) cláusulas-padrão da ANPD no DPA da Cloudflare; (b) e-mail com contrato de operador no lugar do Gmail pessoal; (c) registro simplificado das operações de tratamento (fora do repo); (d) rotina de exclusão após 12 meses (Gmail e WhatsApp); (e) revisão por advogado quando houver CNPJ ou dados de clientes em sistemas.
-- **Titular:** perfis para `site.social`/`seo.sameAs`, artes finais do portfólio, nota do securityheaders.com e conferir no painel do Turnstile que a site key publicada termina em `Qhc8`.
+Resolvidas no lançamento (2026-11-12): domínio, site key do Turnstile (final `Qhc8` confirmado), OG, favicons, Search Console e nota do securityheaders.com (A+). Detalhes em `docs/sprints/lancamento.md`.
+
+- **Política de privacidade (ADR-025):** texto final revisado pelo titular. Mudou algo que grava no navegador, coleta dados ou envia dados a um terceiro novo? Revise a política antes do deploy. Pendências do titular:
+  - **(a)** verificar se o DPA da Cloudflare tem as cláusulas-padrão da ANPD;
+  - **(b)** e-mail com contrato de operador no lugar do Gmail pessoal;
+  - **(c)** registro simplificado das operações de tratamento (fora do repo);
+  - **(d)** rotina de exclusão das mensagens após 12 meses (Gmail e WhatsApp);
+  - **(e)** revisão por advogado quando houver CNPJ ou dados de clientes em sistemas.
+- **Artes finais do portfólio:** 2000×1250, com margem de segurança de 5% obrigatória em cima e embaixo (o pin corta em 16:9).
+- **Perfis sociais** para `site.social`/`seo.sameAs` (só perfis que existem).
+- **Páginas de case do portfólio** (ADR-021, proposta): ver "Ideias futuras".
 - **Testes em dispositivo real:** Android (inclui o blur do header) e, se possível, Safari/iPhone; leitor de tela (Orca/NVDA/VoiceOver).
-- **`npm audit` (2026-11-10):** 0 nas dependências de produção; 15 em ferramentas de dev (`minimatch` na cadeia do ESLint/typescript-eslint, `undici` no `@cloudflare/vite-plugin` 1.65). Entram pelos PRs do Dependabot (quarentena).
-- **Dependabot #7 (`@types/node` 26):** aguardando decisão do titular (recomendação no fim da 5b: manter os tipos na major do Node real, 24).
+- **Dependências:**
+  - **Dependabot #7 (`@types/node` 26):** aguardando decisão do titular. A recomendação do fim da 5b é manter os tipos na major do Node real, 24.
+  - **Vulnerabilidades de dev:** acompanhar `minimatch` (cadeia do ESLint/typescript-eslint) e `undici` (`@cloudflare/vite-plugin`/miniflare). O `npm audit` de 2026-11-10 deu 0 em produção e 15 em dev; as correções entram pelos PRs do Dependabot (quarentena).
+- **Turnstile:** confirmar no painel que o aviso "Siteverify isn't being called" sumiu depois do envio real do lançamento.
 
 ## Ideias futuras
 
