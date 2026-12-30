@@ -1,5 +1,12 @@
 # Rosso Software · site institucional
 
+> **In English:** the production website of **Rosso Software**, a web development company, designed and built by [Renzo Soares Silva](https://www.linkedin.com/in/renzoo-dev), fullstack developer.
+> It is a React 19 + TypeScript (strict) app built with Vite, prerendered to static HTML by a custom script and hydrated on the client.
+> A Cloudflare Worker handles the contact form, with Turnstile, rate limiting, Zod validation and email through Resend.
+> Scroll animations use GSAP and Lenis and respect `prefers-reduced-motion`.
+> It is tested with Vitest, Playwright and axe-core, and ships a strict Content Security Policy.
+> The docs, in Portuguese, record each architectural decision as an ADR. Live at [rossosoftware.com](https://rossosoftware.com).
+
 Site da **Rosso Software**, empresa de desenvolvimento web: portfólio, serviços com preços transparentes e contato por WhatsApp ou formulário. O próprio site é a peça principal do portfólio, com intro de marca e animações de scroll feitas com GSAP e Lenis.
 
 - **Produção:** [https://rossosoftware.com](https://rossosoftware.com) (no ar desde 2026-11-12; runbook do domínio em [`docs/launch-domain.md`](docs/launch-domain.md)).
@@ -161,14 +168,30 @@ Resumo do modelo de ameaças (ADR-019 em [`docs/decisions.md`](docs/decisions.md
 
 Encontrou um problema de segurança? Escreva para `contato@rossosoftware.com` em vez de abrir uma issue pública.
 
+## Como a IA foi usada
+
+Usei o Claude Code como par de programação no planejamento e na implementação. Revisei, aprovei e commitei cada mudança, e as decisões estão documentadas em ADRs ([`docs/decisions.md`](docs/decisions.md)).
+
+**How AI was used:** I used Claude Code as a pair programmer for planning and implementation. I reviewed, approved and committed every change, and the decisions are documented in ADRs ([`docs/decisions.md`](docs/decisions.md)).
+
+## Autor
+
+**Renzo Soares Silva**, Desenvolvedor Fullstack
+
+- LinkedIn: [linkedin.com/in/renzoo-dev](https://www.linkedin.com/in/renzoo-dev)
+- GitHub: [github.com/renzoo-silva](https://github.com/renzoo-silva)
+- Site: [rossosoftware.com](https://rossosoftware.com)
+
 ## Licença
 
-Sem arquivo LICENSE: **todos os direitos reservados**. O código é público para fins de portfólio e estudo. A marca Rosso Software, o logo, os textos e as artes do site são de uso exclusivo e não podem ser reutilizados (ADR-006).
+© Renzo Soares Silva. All rights reserved. This code is published for portfolio purposes only.
+
+A marca Rosso Software, o logo, os textos e as artes do site são de uso exclusivo e não podem ser reutilizados (ADR-006).
 
 ## Créditos
 
 - [React](https://react.dev), [Vite](https://vite.dev), [Tailwind CSS](https://tailwindcss.com), [Zod](https://zod.dev), [Lenis](https://lenis.darkroom.engineering) e [Radix UI](https://www.radix-ui.com): licença MIT.
 - [shadcn/ui](https://ui.shadcn.com) (MIT): base dos componentes `dialog` e `accordion`, adaptados aos tokens do projeto.
 - [GSAP](https://gsap.com): licença padrão "no charge" da GreenSock/Webflow, que permite uso comercial.
-- Fontes [Inter](https://rsms.me/inter/) (arquivos do pacote `inter-ui`) e [Outfit](https://fonts.google.com/specimen/Outfit) (via [Fontsource](https://fontsource.org)): SIL Open Font License 1.1.
+- Fontes [Inter](https://rsms.me/inter/) (arquivos do pacote `inter-ui`) e [Outfit](https://fonts.google.com/specimen/Outfit) (via [Fontsource](https://fontsource.org)): SIL Open Font License 1.1. O texto da licença do Inter, cujos arquivos recortados estão neste repositório, fica em [`src/assets/fonts/OFL.txt`](src/assets/fonts/OFL.txt).
 - Só em desenvolvimento: [Playwright](https://playwright.dev) (Apache-2.0), [axe-core](https://github.com/dequelabs/axe-core) (MPL-2.0), [subset-font](https://github.com/papandreou/subset-font) e fontverter (BSD-3-Clause) e [harfbuzzjs](https://github.com/harfbuzz/harfbuzzjs) (MIT).
