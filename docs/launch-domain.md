@@ -19,7 +19,7 @@ Passo a passo do dia em que o site passa a responder em `https://rossosoftware.c
 
 ## 0. Pré-condições (todas obrigatórias)
 
-- [x] **Política de privacidade revisada pelo titular com base na LGPD** (ADR-025), sem trechos "a revisar". A revisão por advogado é pendência futura (ADR-025, item e) e não bloqueia o lançamento.
+- [x] **Política de privacidade revisada pelo titular com base na LGPD** (ADR-025), sem trechos "a revisar".
 - [x] OG: `public/og-image.png` (1200×630), entregue na Sprint 5b. ✔
 - [x] Logo do JSON-LD: `public/logo-light.png` (512×512), entregue na Sprint 5b. ✔
 - [x] Favicons finais: `favicon-32.png`, `apple-touch-icon.png` e `icon-512.png` (maskable), entregues em 2026-11-03; `favicon.svg` removido (ADR-012). ✔ O build confere tamanho, formato e opacidade de todos.

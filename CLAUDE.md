@@ -17,7 +17,7 @@ Site institucional de **Rosso Software** (`rossosoftware.com`), empresa de desen
 2. **Serviços e preços** transparentes, em cards.
 3. **Conversão em contato:** WhatsApp (canal principal) ou formulário com envio de e-mail.
 
-O repositório é **público** e também é portfólio de um dev fullstack em busca de vagas. Recrutadores vão ler o código: ele precisa ser limpo, tipado, organizado e documentado.
+O repositório é **público** e também serve como portfólio: o código precisa ser limpo, tipado, organizado e documentado.
 
 **Status:** **lançado em `https://rossosoftware.com` em 2026-11-12** (registro em `docs/sprints/lancamento.md`, ADR-024). O `rosso-site.rosso-software.workers.dev` e as previews por branch continuam como ambiente técnico, com `noindex`. Todo merge na `main` vai direto para produção.
 
@@ -195,18 +195,13 @@ O repositório é **público**. Regras obrigatórias:
 
 Resolvidas no lançamento (2026-11-12): domínio, site key do Turnstile (final `Qhc8` confirmado), OG, favicons, Search Console e nota do securityheaders.com (A+). Detalhes em `docs/sprints/lancamento.md`.
 
-- **Política de privacidade (ADR-025):** texto final revisado pelo titular. Mudou algo que grava no navegador, coleta dados ou envia dados a um terceiro novo? Revise a política antes do deploy. Pendências do titular:
-  - **(a)** verificar se o DPA da Cloudflare tem as cláusulas-padrão da ANPD;
-  - **(b)** e-mail com contrato de operador no lugar do Gmail pessoal;
-  - **(c)** registro simplificado das operações de tratamento (fora do repo);
-  - **(d)** rotina de exclusão das mensagens após 12 meses (Gmail e WhatsApp);
-  - **(e)** revisão por advogado quando houver CNPJ ou dados de clientes em sistemas.
+- **Política de privacidade (ADR-025):** texto final revisado pelo titular. Mudou algo que grava no navegador, coleta dados ou envia dados a um terceiro novo? Revise a política antes do deploy.
 - **Artes finais do portfólio:** 2000×1250, com margem de segurança de 5% obrigatória em cima e embaixo (o pin corta em 16:9).
 - **Perfis sociais** para `site.social`/`seo.sameAs` (só perfis que existem).
 - **Páginas de case do portfólio** (ADR-021, proposta): ver "Ideias futuras".
 - **Testes em dispositivo real:** Android (inclui o blur do header) e, se possível, Safari/iPhone; leitor de tela (Orca/NVDA/VoiceOver).
 - **Dependências:**
-  - **Dependabot #7 (`@types/node` 26):** aguardando decisão do titular. A recomendação do fim da 5b é manter os tipos na major do Node real, 24.
+  - **Node 24 e TypeScript 6:** o projeto fica nessas majors até uma sprint de atualização planejada. Os PRs do Dependabot #10 (`@types/node` 26) e #6 (TypeScript 7) foram fechados com `@dependabot ignore this major version`.
   - **Vulnerabilidades de dev:** acompanhar `minimatch` (cadeia do ESLint/typescript-eslint) e `undici` (`@cloudflare/vite-plugin`/miniflare). O `npm audit` de 2026-11-10 deu 0 em produção e 15 em dev; as correções entram pelos PRs do Dependabot (quarentena).
 - **Turnstile:** confirmar no painel que o aviso "Siteverify isn't being called" sumiu depois do envio real do lançamento.
 

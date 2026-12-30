@@ -154,9 +154,9 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 ## ADR-006 — Repositório público, sem LICENSE
 **Data:** 2026-10-20 · **Status:** Aceita
 
-**Contexto.** O código faz parte do portfólio para vagas de dev fullstack.
+**Contexto.** O código também serve como portfólio.
 
-**Decisão.** Repositório `rosso-software/site` **público desde o início**. **Sem arquivo LICENSE** (o padrão legal é todos os direitos reservados). O README tem uma seção "Licença": o código é público para fins de portfólio; a marca Rosso Software, o logo e os textos são de uso exclusivo.
+**Decisão.** Repositório `rosso-software/site` **público desde o início**. **Sem arquivo LICENSE** (o padrão legal é todos os direitos reservados). O README tem uma seção "Licença": o código é público para fins de portfólio; a marca Rosso Software, o logo e os textos são de uso exclusivo. As fontes de terceiros seguem a própria licença: `src/assets/fonts/OFL.txt` vale só para o Inter.
 
 **Consequências.** As regras de segurança do `CLAUDE.md` (seção "Segurança") são obrigatórias: `.env`/`.dev.vars` ignorados desde o primeiro commit, segredos só como secrets do Worker, `.env.example` sem valores e verificação de segredos antes de cada commit.
 
@@ -195,7 +195,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
   - **1/60 s** ficaria mais perto em taxa (até 10 a cada 10 min), mas bloquearia a nova tentativa depois de um 403 do Turnstile ou de uma falha de rede. **2/60 s** permite essa tentativa e limita a 20 a cada 10 min.
   - A doc avisa que a contagem é aproximada, por local da Cloudflare, e eventualmente consistente; também desaconselha IP como chave (IPs compartilhados). Num form anônimo, o IP é a única identidade disponível, e o limite folgado reduz o risco de bloquear quem divide IP.
   - Requisições sem token válido do Turnstile param no 403 e não gastam cota do Resend. O rate limit protege contra rajadas e economiza chamadas ao siteverify.
-  - **Evolução futura:** um **contador global diário com Durable Object** (teto rígido de envios por dia), para proteger de verdade a cota do Resend (100/dia no plano grátis, compartilhada com o envio do Gmail do titular). A doc recomenda Durable Objects quando o limite precisa ser exato.
+  - **Evolução futura:** um **contador global diário com Durable Object** (teto rígido de envios por dia), se o volume de envios justificar. A doc recomenda Durable Objects quando o limite precisa ser exato.
   - As previews usam outro `namespace_id`, para não dividir o contador com a produção.
 - **Sem e-mail de confirmação para o visitante (decisão do titular).**
   - Uma auto-resposta transformaria o form num disparador de e-mails para qualquer endereço digitado (um terceiro receberia mensagens em nome da Rosso), mesmo com o Turnstile.
@@ -499,7 +499,7 @@ Formato curto: **Contexto → Decisão → Alternativas → Consequências**. St
 ## ADR-019 — Segurança do formulário e do site (modelo de ameaças)
 **Data:** 2026-10-28 · **Status:** Aceita
 
-**Contexto.** O repositório é público e o site recebe dados pessoais pelo formulário de contato (LGPD). A cota do Resend (100 e-mails/dia no plano grátis) é compartilhada com o envio do Gmail do titular, então abuso do formulário também derruba o e-mail dele. O titular pediu um conjunto explícito de medidas e um modelo de ameaças.
+**Contexto.** O repositório é público e o site recebe dados pessoais pelo formulário de contato (LGPD). O titular pediu um conjunto explícito de medidas e um modelo de ameaças.
 
 **Onde os dados existem.**
 1. **Navegador:** o que o visitante digita. O site só guarda a marcação da intro (`sessionStorage`, sem dado pessoal). Quando o widget carrega (perto do formulário), o iframe do Turnstile grava `cf.turnstile.u` no `localStorage` da origem `challenges.cloudflare.com`. Nenhum cookie (medido em 2026-11-03, ADR-025).
@@ -660,7 +660,7 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 
 **Consequências.** Rollback = reverter o PR e desativar a regra. Os registros de e-mail (Email Routing e Resend) não são tocados em nenhum passo.
 
-**Trava do lançamento (2026-11-03, ADR-025).** A pré-condição deixa de ser "revisão profissional da política" e passa a ser **"política revisada pelo titular com base na LGPD (ADR-025)"**, entregue no PR `lancamento/pre-dominio` e conferida no `workers.dev` antes do PR do domínio (`lancamento/dominio`). A revisão por advogado vira pendência futura (ADR-025, item e).
+**Trava do lançamento (2026-11-03, ADR-025).** A pré-condição deixa de ser "revisão profissional da política" e passa a ser **"política revisada pelo titular com base na LGPD (ADR-025)"**, entregue no PR `lancamento/pre-dominio` e conferida no `workers.dev` antes do PR do domínio (`lancamento/dominio`).
 
 **Aplicação (2026-11-12).** Registro completo em `docs/sprints/lancamento.md`.
 - **PR `lancamento/dominio` mergeado:** custom domain e certificado ativos. O `workers.dev` e as previews continuam no ar, com `noindex`.
@@ -677,17 +677,7 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 ## ADR-025 — Política de privacidade revisada (LGPD)
 **Data:** 2026-11-03 · **Status:** Aceita
 
-**Contexto.** O texto da `/privacidade` foi proposto no Sprint 4, com trechos marcados "a revisar", e a trava do lançamento era uma revisão profissional (ADR-024). O titular fez a revisão jurídica com apoio de IA, com base na LGPD (Lei nº 13.709/2018) e nas Resoluções CD/ANPD nº 2/2022 e nº 19/2024, e entregou o texto final.
-
-**Verificações técnicas antes da edição (2026-11-03).** O titular pediu para conferir os fatos do texto contra o site real, e duas afirmações não batiam:
-- **Armazenamento (Playwright no `workers.dev` de produção, site key real, `POST /api/contact` abortado):**
-  - nenhum cookie em nenhum domínio, nem por `Set-Cookie`;
-  - o site guarda só `sessionStorage["rosso:intro-seen"]`;
-  - o iframe do Turnstile grava `cf.turnstile.u` no `localStorage` da origem `challenges.cloudflare.com`, e só quando o widget carrega (sem chegar perto do formulário, nada é gravado). A Cloudflare não documenta esse item; o addendum do Turnstile diz que os sinais são estritamente necessários para detectar bots. **No texto:** uma frase sobre esse item técnico, na área do próprio Cloudflare.
-- **Logs:**
-  - o `logEvent` (`worker/log.ts`) não registra IP nem dados do visitante: o IP só é usado como chave do rate limit e enviado ao siteverify;
-  - mas o `observability.enabled` ligava os **invocation logs** da plataforma, que gravam os cabeçalhos e o objeto `cf` de cada requisição a `/api/*`: IP (`cf-connecting-ip`), user agent e localização aproximada, por 3 dias no plano Free. Fontes: o tipo `TraceItemFetchEventInfoRequest` (`headers`, `cf`) e as docs de Workers Logs e do Query Builder (`$workers.event.request.cf.country`).
-  - **Decisão do titular:** desligá-los (abaixo), e não mudar o texto.
+**Contexto.** O texto da `/privacidade` foi proposto no Sprint 4, com trechos marcados "a revisar", e a trava do lançamento era uma revisão profissional (ADR-024). O titular revisou o texto com base na LGPD (Lei nº 13.709/2018) e nas Resoluções CD/ANPD nº 2/2022 e nº 19/2024, e entregou o texto final.
 
 **Decisão.**
 - **Texto final** em `src/data/privacy.ts` (última atualização 2026-11-10, dia do deploy do PR 1). Saíram o aviso "Texto em revisão…", as etiquetas "A revisar" e o campo `underReview` do tipo. Entrou o mapa `links` (placeholders `{chave}`, como o `{email}`); um placeholder desconhecido faz o pré-render falhar.
@@ -697,23 +687,13 @@ O que **fica**: "Integração de pagamento" (item do Sistema Sob Medida) e "envi
 - **Agente de tratamento de pequeno porte** (Resolução CD/ANPD nº 2/2022): o controlador, pessoa física sob o nome Rosso Software, está dispensado de indicar encarregado (art. 11). O canal para titulares e para a ANPD é `contato@rossosoftware.com`.
 - **Transferência internacional:** Cloudflare, Resend e Google tratam os dados fora do Brasil, principalmente nos EUA:
   - para os dados do formulário, a transferência é necessária aos procedimentos preliminares pedidos pelo titular (**art. 33, IX, combinado com o art. 7º, V**);
-  - para os dados técnicos, ela segue os mecanismos do art. 33 e a **Resolução CD/ANPD nº 19/2024** (ver pendência a).
+  - para os dados técnicos, ela segue os mecanismos do art. 33 e a **Resolução CD/ANPD nº 19/2024**.
 - **Operadores e exceção:** Cloudflare, Resend e Google tratam os dados para prestar os serviços, seguindo as instruções do controlador (art. 39). A exceção é o Turnstile: pelo item 4 do [Turnstile Privacy Addendum](https://www.cloudflare.com/turnstile-privacy-policy/), a Cloudflare também usa os sinais para aprimorar os próprios serviços de segurança, como controladora. O texto diz isso e linka o addendum.
 - **WhatsApp:** número, nome de perfil e mensagens têm a mesma finalidade e o mesmo prazo do formulário (12 meses após o último contato).
+- **Armazenamento no navegador** (medido em 2026-11-03): nenhum cookie; o site guarda só `sessionStorage["rosso:intro-seen"]`; o iframe do Turnstile grava `cf.turnstile.u` no `localStorage` da origem `challenges.cloudflare.com`, só quando o widget carrega. A política descreve os dois itens.
 - **Invocation logs desligados** (`observability.logs.invocation_logs: false` no `wrangler.jsonc`, também no bloco `previews`, que não herda configuração), pelo **princípio da necessidade (art. 6º, III)**: o site não precisa do IP, do user agent nem da localização de cada requisição para funcionar nem para diagnosticar falhas. Os `logEvent` continuam. Pela documentação, logs próprios (`console.log`) não são enriquecidos com cabeçalhos, e o tracing não está habilitado (exigiria `traces.enabled`). **Conferência depois do merge:** Workers & Pages → `rosso-site` → Observability → Events; os eventos não podem trazer `request.headers` nem `request.cf`. Se trouxerem, parar e reavaliar.
 - **Regência:** "responder ao seu contato" na política e na nota do formulário (`src/data/contact.ts`).
 - **Trava do lançamento:** passa a ser "política revisada pelo titular com base na LGPD (este ADR)" (ADR-024, `docs/launch-domain.md`).
-
-**Pendências do titular** (fora do repositório; não bloqueiam o lançamento):
-- **(a)** Verificar se o DPA da Cloudflare inclui as cláusulas-padrão contratuais da ANPD (Resolução nº 19/2024) e, se não, qual mecanismo do art. 33 cobre os dados técnicos.
-- **(b)** Avaliar trocar o Gmail pessoal por um serviço com contrato de operador (DPA).
-- **(c)** Manter um registro simplificado das operações de tratamento (planilha interna, fora do repositório).
-- **(d)** Rotina de exclusão das mensagens após 12 meses no Gmail e no WhatsApp.
-- **(e)** Revisão por advogado quando houver CNPJ ou dados de clientes em sistemas.
-
-**Alternativas.**
-- **Esperar a revisão por advogado:** adiaria o lançamento sem prazo, para um tratamento pequeno (formulário de contato, sem dados sensíveis, sem perfis). Fica como pendência (e).
-- **Manter os invocation logs e declarar o IP no texto:** preterida. Os logs não são necessários (art. 6º, III), e o `logEvent` já cobre o diagnóstico do `/api/contact`.
 
 **Consequências.**
 - Mudar o texto = editar `src/data/privacy.ts` (inclusive `updatedAt`) e registrar aqui. O `e2e/structure.spec.ts` falha se sobrar "a revisar" ou um `{placeholder}` não renderizado.

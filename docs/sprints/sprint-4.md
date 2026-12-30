@@ -21,7 +21,7 @@ Colocar o canal de conversão para funcionar de ponta a ponta: formulário com Z
     - [ ] **Secrets de produção:** `npx wrangler secret put RESEND_API_KEY` e `npx wrangler secret put TURNSTILE_SECRET_KEY`, digitados no terminal pelo próprio titular.
     - [ ] **Secrets das previews:** `npx wrangler preview base-config secret put RESEND_API_KEY` e `npx wrangler preview base-config secret put TURNSTILE_SECRET_KEY`. As Worker Previews **não herdam** as configurações de produção, e o base config só vale para previews criadas depois.
     - [ ] **Variáveis de build** (Settings → Build → Variables and secrets): `PUBLIC_TURNSTILE_SITE_KEY` e `PUBLIC_WHATSAPP_NUMBER`. Valem para os builds de produção e de preview (é a mesma configuração de build). Os valores `PUBLIC_*` entram no JS no build (ADR-014); variáveis só de runtime não chegam ao front.
-  - [ ] **Contas:** 2FA ativo em Gmail, Resend, Cloudflare e GitHub (fora do escopo do código, ver ADR-019).
+  - [x] **Contas:** 2FA ativo em Gmail, Resend, Cloudflare e GitHub (confirmado pelo titular em 2026-12-28; fora do escopo do código, ver ADR-019).
 - **Dev sem chaves reais:** Turnstile de teste (site `1x00000000000000000000AA`; secret `1x0000000000000000000000000000000AA` sempre passa; `2x0000000000000000000000000000000AA` sempre falha, útil para testar o 403). Com a chave real do Resend e o secret de teste do Turnstile, o envio real funciona em `localhost` sem cadastrar `localhost` no widget.
 
 ## Deploy inicial (Workers Builds, pendente desde o Sprint 1)
@@ -49,10 +49,10 @@ Conferido na documentação atual da Cloudflare (2026-10-27). O nome do Worker n
 - Os secrets declarados em `secrets.required` precisam existir **antes** do primeiro deploy com o código deste sprint.
 
 ## Decisões deste sprint (resumo)
-- **Rate limit (aprovado):** binding nativo `ratelimits` do Workers, chave `contact:<CF-Connecting-IP>`, **2 requisições a cada 60 s** por IP. O binding só aceita período de 10 ou 60 s; a justificativa fica no ADR-008. Excedeu → 429 com `Retry-After: 60`. O ADR-008 registra como evolução futura um **contador global diário com Durable Object** (teto rígido de envios por dia, protegendo a cota do Resend).
+- **Rate limit (aprovado):** binding nativo `ratelimits` do Workers, chave `contact:<CF-Connecting-IP>`, **2 requisições a cada 60 s** por IP. O binding só aceita período de 10 ou 60 s; a justificativa fica no ADR-008. Excedeu → 429 com `Retry-After: 60`. O ADR-008 registra como evolução futura um **contador global diário com Durable Object** (teto rígido de envios por dia).
 - **Origin:** allowlist em `ALLOWED_ORIGINS` (`wrangler.jsonc`). Aceita origem exata ou curinga de subdomínio (`https://*.rosso-software.workers.dev`, para o Worker e as URLs de preview). `http://localhost:<porta>` / `127.0.0.1` só valem quando o próprio Worker responde em localhost (dev/preview), então não precisam de configuração e nunca valem em produção. Origem ausente ou fora da lista → 403. Sem cabeçalhos CORS.
 - **Ordem do handler:** método → `Origin` → rate limit → `Content-Type` (415) → tamanho (413) → parse do JSON (400) → honeypot (200 silencioso) → Zod (422) → Turnstile (403) → Resend (200/500). O rate limit vem antes de qualquer leitura do corpo. A checagem de origem vem antes dele, para que requisições cross-site não gastem a cota do IP.
-- **Sem auto-resposta ao visitante** (ADR-008): o form não pode virar disparador de e-mails para terceiros e a cota do Resend é compartilhada com o Gmail do titular.
+- **Sem auto-resposta ao visitante** (ADR-008): o form não pode virar disparador de e-mails para terceiros.
 - **Logs sem dados pessoais:** só rota, status, motivo (`honeypot`, `origin_denied`, `rate_limited`, `invalid_body`, `validation_failed`, `turnstile_failed`, `resend_error`, `unhandled`) + código do erro e timestamp. Exceções inesperadas logam só o `name`, porque a mensagem de um `SyntaxError` do JSON pode trazer trechos do corpo.
 - **Cabeçalhos de segurança:**
   - **Assets:** um passo pós-build gera `dist/client/_headers` com CSP + HSTS + nosniff + Referrer-Policy + Permissions-Policy, com os hashes dos scripts/estilos inline calculados do HTML final. Um hash escrito à mão no `public/_headers` quebraria em silêncio a cada mudança no script do `<head>`.
