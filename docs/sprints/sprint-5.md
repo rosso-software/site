@@ -31,7 +31,7 @@ O escopo foi ampliado pelo titular em 2026-10-30 e não cabe numa sessão, entã
 ## Decisões do titular (2026-10-30)
 1. **Cards do portfólio:** largura limitada pela altura da tela (aprovado; detalhes na Etapa 2 da 5a).
 2. **Fixture do break-ui** (`dev/worst-case.html` + `src/dev/*`): versionada como teste de regressão, **nunca no build** (fora do `rolldownOptions.input`; conferir que não aparece em `dist/`).
-3. **Screenshots antes/depois:** versionadas em `docs/sprints/sprint-5/screens/{antes,depois}/`, WebP q≈70.
+3. **Screenshots antes/depois:** versionadas em `docs/sprints/sprint-5/screens/{antes,depois}/`, WebP q≈70 (removidas em 2026-12-28, antes da publicação do repositório; ficou só a usada no README).
 4. **review-animations:** roteiro aplicado manualmente, registrado assim.
 5. **Dependabot:** o titular fecha o PR do TypeScript 7 (ADR-002: o typescript-eslint ainda não suporta) e testa o `minor-e-patch` (vite-plugin 1.66) na preview antes da 5b. Na auditoria 3b, conferir se o `npm audit` fica limpo depois desse merge.
 
@@ -118,7 +118,7 @@ Objetivo: quebrar a fórmula repetida ("Do X ao Y", "X, Y" em todo h2; "do brief
 - [x] Relatório do que quebrou, as correções e a fixture versionada.
 
 ### Etapa 5: screenshots "depois"
-- [x] Mesmas capturas da Etapa 1, em `docs/sprints/sprint-5/screens/depois/`, referenciadas no Registro.
+- [x] Mesmas capturas da Etapa 1, em `docs/sprints/sprint-5/screens/depois/`, referenciadas no Registro (removidas em 2026-12-28, antes da publicação do repositório, exceto a do README).
 
 ### Etapa 6: segurança e privacidade (sem enviar nenhum e-mail)
 **3a. Formulário:** os dados digitados só podem ir para o `POST /api/contact`.
@@ -209,7 +209,7 @@ git push -u origin sprint-5/polimento
 - **Data:** 2026-10-30 a 2026-10-31
 - **Feito:** Passo 0; Etapa 1 (auditoria); Etapa 2 (portfólio, refeito na 2ª rodada com o card único); Etapa 3 (P1, P2 e P3 escolhidos, copy aplicada, item 20 descartado); remoção da automação (ADR-020); Etapa 4 (break-ui, duas rodadas); Etapa 5 (capturas "depois"); Etapa 6 (segurança 3a e 3b em produção); Etapa 7 (custos e Git); páginas de case registradas (ADR-021); critique final.
 - **Auditoria (P0–P3) e skills usadas** (Etapa 1, 2026-10-30):
-  - **Como:** `npm run preview` + Playwright 1.64.1 (scratchpad, fora do repo), 1440×900 e 390×844, intro pulada, rolagem com a roda; capturas "antes" em `screens/antes/`. Console sem erros. impeccable `critique` em contexto único (sem subagentes; snapshot em `.impeccable/`, ignorado pelo git), nota 24/32 (heurísticas 7 e 10 n/a) e detector rodado no código e nas páginas. improve-animations, animation-performance e o roteiro do review-animations (aplicado manualmente). mobile-native. emil-design-eng, apple-design e design-taste-frontend só como critério.
+  - **Como:** `npm run preview` + Playwright 1.64.1 (scratchpad, fora do repo), 1440×900 e 390×844, intro pulada, rolagem com a roda; capturas "antes" em `screens/antes/` (removidas em 2026-12-28, antes da publicação do repositório). Console sem erros. impeccable `critique` em contexto único (sem subagentes; snapshot em `.impeccable/`, ignorado pelo git), nota 24/32 (heurísticas 7 e 10 n/a) e detector rodado no código e nas páginas. improve-animations, animation-performance e o roteiro do review-animations (aplicado manualmente). mobile-native. emil-design-eng, apple-design e design-taste-frontend só como critério.
   - **Não se aplica (identidade fixa, brief + ADR-018):** numeração "01 · Seção", eyebrow do hero, palavra em itálico carmim no h1, grade de linhas do hero, blur do header. O taste-skill e o detector apontam esses itens como "cara de IA", mas eles são decisões do titular; o h1 grande também é por design.
   - **Funciona bem:** composição alinhada à esquerda (sem excesso de centralização), sem sombras nem degradês, contraste AA, motor de animação correto (gate, só transform/opacity, traços pausados fora da tela), form acessível com inputs de 16px, `svh` no hero e `dvh` no menu.
 
@@ -288,7 +288,7 @@ git push -u origin sprint-5/polimento
 
   - **Segurou:** 1 projeto (sem pin), 9 projetos (contador de 2 dígitos, distância longa), projeto sem URL, nome de 2 letras, emoji no nome, preço de 6 dígitos (`R$ 125.000`), plano sem mensalidade (nota longa), número ímpar de planos, zoom de 200% (cai no layout mobile), form com nome de 69 caracteres, e-mail de 64 sem quebra, mensagem de 2000 caracteres e todos os erros de validação a 320/390/1440 (sem scroll horizontal; `maxLength` igual ao schema). Nenhum POST saiu (abortado no teste).
 
-- **Screenshots:** `docs/sprints/sprint-5/screens/antes/` e `screens/depois/` (27 + 27 WebP q70, 1440×900 e 390×844: intro, hero, cada seção, pin do portfólio, menu mobile, privacidade e 404; ~3,2 MB no total).
+- **Screenshots:** `docs/sprints/sprint-5/screens/antes/` e `screens/depois/` (27 + 27 WebP q70, 1440×900 e 390×844: intro, hero, cada seção, pin do portfólio, menu mobile, privacidade e 404; ~3,2 MB no total). Em 2026-12-28, antes da publicação do repositório, 53 foram removidas; ficou só `screens/depois/1440-01-hero-viewport.webp`, usada no README.
 - **Critique final (impeccable, contexto único):** **24/32 → 27/32** (Linguagem 3→4, Consistência 3→4, Estética 2→3; heurísticas 7 e 10 n/a). Detector: de 18 achados para 4 (eyebrow do hero e da 404 e h1 grande, que são identidade fixa, e uma palavra sozinha na última linha da privacidade a 390).
 - **break-ui, 2ª rodada (layout final do portfólio e preços com 3 planos):**
 
