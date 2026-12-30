@@ -103,8 +103,7 @@ Pôr o site no ar no domínio, em dois PRs, nesta ordem:
     - `apple-touch-icon.png` e `icon-512.png` respondem 200 `image/png` (e2e `icons and manifest are served`).
 - **Pendências:**
   - **Depois do merge do PR 1:** conferência no `workers.dev` (`docs/launch-domain.md`, passo 0), incluindo a Observability. Se o deploy não for em 2026-11-10, ajustar `updatedAt` em `src/data/privacy.ts` e rebuildar antes.
-  - **Titular (ADR-025, a–e):** DPA da Cloudflare × cláusulas-padrão da ANPD; e-mail com contrato de operador; registro das operações de tratamento; rotina de exclusão após 12 meses; revisão por advogado quando houver CNPJ ou dados de clientes.
-  - **Titular (outras):** perfis do `sameAs`, artes finais do portfólio, leitor de tela e aparelhos, site key `…Qhc8` no painel, Dependabot #7.
+  - **Titular:** perfis do `sameAs`, artes finais do portfólio, leitor de tela e aparelhos, site key `…Qhc8` no painel, Dependabot #7.
 
 ## Commits previstos (PR 1)
 ```bash
