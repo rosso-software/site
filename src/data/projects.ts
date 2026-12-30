@@ -52,7 +52,7 @@ export const projects: Project[] = [
     stack: ['React', 'Node.js', 'Express', 'PostgreSQL', 'Prisma'],
     image: fincontrol,
     imageAlt: 'Painel do sistema FinControl',
-    url: 'https://app.renzodev.com.br',
+    url: 'https://fincontrol.rossosoftware.com',
     isConcept: false,
   },
   {

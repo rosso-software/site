@@ -10,7 +10,7 @@ Site institucional da **Rosso Software**, empresa de desenvolvimento web, no dom
 2. **Mostrar os serviços e os preços** de forma transparente, em cards.
 3. **Converter o visitante em contato** pelo WhatsApp (canal principal) ou por um formulário que envia e-mail automaticamente.
 
-O código também é portfólio (o titular busca vagas como dev fullstack): precisa ser limpo, organizado, tipado e bem documentado.
+O código também serve como portfólio: precisa ser limpo, organizado, tipado e bem documentado.
 
 **Referência de estilo:** https://lecdt.com, pela estrutura em seções numeradas ("01 · Cases"), pelo tom direto e pelo visual escuro e sofisticado. **Não copiar** textos, layout nem elementos visuais. É referência de nível de qualidade e de organização.
 
@@ -96,7 +96,7 @@ Dados em `src/data/projects.ts` (tipado, para adicionar projetos sem mexer em co
 | Projeto | Categoria | Real/conceito | Link |
 |---|---|---|---|
 | **M&P Kicks** | E-commerce de tênis | real | ainda sem URL pública (`url` opcional, sem "Ver projeto") |
-| **FinControl** | Sistema de controle financeiro: React, Node.js/Express, PostgreSQL, Prisma | real | `https://app.renzodev.com.br` |
+| **FinControl** | Sistema de controle financeiro: React, Node.js/Express, PostgreSQL, Prisma | real | `https://fincontrol.rossosoftware.com` |
 | **Academia** | Landing page demonstrativa | **conceito** | — |
 | **Doceria** | Landing page demonstrativa | **conceito** | — |
 
